@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="RADAR + SONAR maps AI regulation and cyber-threat intelligence to seven controls and enforces them at runtime.">
+<title>RADAR + SONAR · From rulebook to runtime</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <a class="brand" href="index.html">SafeAlign<b>RADAR + SONAR</b></a>
+  <nav aria-label="Pages"><a href="index.html" aria-current="page">Overview</a><a href="index.html#tour">App tour</a><a href="atlas.html">Risk atlas</a><a href="manual.html">User manual</a><a href="paper.html">Paper</a></nav>
+</div></div>
+<div class="wrap">
+
+<header class="hero">
+  <span class="label">AI governance · regulation and threat intelligence, mapped to controls</span>
+  <h1>From rulebook to runtime</h1>
+  <p class="lede">RADAR + SONAR reads AI regulation and cyber-threat intelligence, maps both onto seven controls, compares them with your own policies, and enforces the result on running AI agents.</p>
+  <div class="cta"><a class="btn primary" href="paper.html">Read the paper</a><a class="btn" href="manual.html">User manual</a><a class="btn" href="#tour">See the app</a></div>
+</header>
+
+<section id="how">
+  <div class="section-head"><span class="label">How it works</span><h2>Four steps, one control list</h2>
+    <p>Every claim the system makes links back to one version of one source document. Counts are from the local build on 28 November 2026.</p></div>
+  <ol class="flow">
+    <li><h3>Scan</h3><p>RADAR reads regulation and standards. SONAR reads vulnerabilities and attack techniques. Raw copies are kept unchanged.</p><div class="num">9<small>public sources · 4,001 documents</small></div></li>
+    <li><h3>Map</h3><p>Each passage is tagged with the controls it concerns. Model tags are shown as predictions with a confidence.</p><div class="num">7<small>control codes · 8,429 passages</small></div></li>
+    <li><h3>Compare</h3><p>Your uploaded policies are checked against the mapped requirements. Each verdict cites the text on both sides.</p><div class="num">3<small>verdicts: covered, partial, gap</small></div></li>
+    <li><h3>Enforce</h3><p>A gateway checks every agent request on input, on tool use and on output, and logs each decision.</p><div class="num">12.8 ms<small>worst rule-check p95, one laptop</small></div></li>
+  </ol>
+  <ul class="codes" aria-label="The seven control codes"><li>Transparency</li><li>Human oversight</li><li>Logging and traceability</li><li>Data governance</li><li>Risk assessment</li><li>Security and robustness</li><li>Accountability</li></ul>
+</section>
+
+<section id="tour">
+  <div class="section-head"><span class="label">The app</span><h2>Screen by screen</h2>
+    <p>The app needs a database and an API service, so it cannot run on this static site. These are screens from the working local build, with sample tenant data. The <a href="manual.html">user manual</a> explains each one.</p></div>
+  <div class="shots">
+<figure class="shot"><a href="shots/policies.jpg"><img src="shots/policies.jpg" alt="Screenshot of the Policies screen" loading="lazy"></a><figcaption><strong>Policies.</strong> Upload your own AI policies. Each upload is versioned and stays private to your organisation.</figcaption></figure>
+<figure class="shot"><a href="shots/gaps.jpg"><img src="shots/gaps.jpg" alt="Screenshot of the Gap Analysis screen" loading="lazy"></a><figcaption><strong>Gap Analysis.</strong> Your policies compared with mapped requirements, control by control and source by source, with evidence behind every verdict.</figcaption></figure>
+<figure class="shot"><a href="shots/radar.jpg"><img src="shots/radar.jpg" alt="Screenshot of the RADAR · Regulations screen" loading="lazy"></a><figcaption><strong>RADAR · Regulations.</strong> Regulations and standards, newest first, each with its mapped controls, confidence and a citation to one document version.</figcaption></figure>
+<figure class="shot"><a href="shots/sonar.jpg"><img src="shots/sonar.jpg" alt="Screenshot of the SONAR · Threats screen" loading="lazy"></a><figcaption><strong>SONAR · Threats.</strong> Vulnerabilities and advisories. Severity is shown only where a score has been published.</figcaption></figure>
+<figure class="shot"><a href="shots/sources.jpg"><img src="shots/sources.jpg" alt="Screenshot of the Sources screen" loading="lazy"></a><figcaption><strong>Sources.</strong> Health of the nine public feeds: last run, document counts and the reason for any warning.</figcaption></figure>
+<figure class="shot"><a href="shots/guardrails.jpg"><img src="shots/guardrails.jpg" alt="Screenshot of the Guardrails screen" loading="lazy"></a><figcaption><strong>Guardrails.</strong> The live decision stream for running agents: action, stage, rule, control and reason, plus the approvals queue.</figcaption></figure>
+<figure class="shot"><a href="shots/redteam.jpg"><img src="shots/redteam.jpg" alt="Screenshot of the Red Team screen" loading="lazy"></a><figcaption><strong>Red Team.</strong> Fixed attack scenarios run against your live rules, with misses reported as known gaps.</figcaption></figure>
+<figure class="shot"><a href="shots/audit.jpg"><img src="shots/audit.jpg" alt="Screenshot of the Audit Log screen" loading="lazy"></a><figcaption><strong>Audit Log.</strong> An append-only record of sign-ins, changes and refused requests for your tenant.</figcaption></figure>
+  </div>
+</section>
+
+<section id="evidence">
+  <div class="section-head"><span class="label">Results</span><h2>What the evidence shows, including where it falls short</h2>
+    <p>Figures are drawn from the tables in the <a href="paper.html">paper</a>, which gives the method and limits behind each number.</p></div>
+  <div class="score">
+    <div class="tile"><span class="label">Control mapping</span><div class="v">0.615–0.682</div><p>Micro F1 of the zero-shot language model across three splits, on outside labels covering 4 of the 7 codes.</p></div>
+    <div class="tile"><span class="label">Scripted attacks</span><div class="v">12 / 12</div><p>Handled by the guardrail rules, with 5 of 5 harmless requests passed.</p></div>
+    <div class="tile"><span class="label">Evasion attempts</span><div class="v bad">0 / 3</div><p>Misspelled, translated and encoded attacks all got through the pattern rules.</p></div>
+    <div class="tile"><span class="label">Human gold labels</span><div class="v bad">None</div><p>No in-house labelled set and no measured agreement for the gap-analysis judge yet.</p></div>
+  </div>
+  <div class="charts">
+<figure class="wide"><a href="figures/fig2_pipeline.png"><img src="figures/fig2_pipeline.png" alt="Data flow in RADAR + SONAR as described in Sections 4 to 7. Blue boxes are the two steps where a model&#x27;s judgment enters (control mapping and gap analysis); the grey box is th" loading="lazy"></a><figcaption>Data flow in RADAR + SONAR as described in Sections 4 to 7. Blue boxes are the two steps where a model's judgment enters (control mapping and gap analysis); the grey box is the deterministic runtime layer. Tenant policies enter separately from public sources and are isolated per tenant.</figcaption></figure>
+<figure><a href="figures/fig3_micro_f1.png"><img src="figures/fig3_micro_f1.png" alt="Micro F1 by model on the AGORA test splits (data: Table 5). Each dot is one of the three document-level splits and the black bar is their mean (derived). The ranges of the three su" loading="lazy"></a><figcaption>Micro F1 by model on the AGORA test splits (data: Table 5). Each dot is one of the three document-level splits and the black bar is their mean (derived). The ranges of the three supervised models overlap one another and overlap the lower end of the LLM's range, which is why no ordering among them is claimed.</figcaption></figure>
+<figure><a href="figures/fig4_calibration.png"><img src="figures/fig4_calibration.png" alt="Expected calibration error by model on the same splits (data: Table 5); lower is better. The two LLM configurations sit below every other model on every split. Section 8.2 explains" loading="lazy"></a><figcaption>Expected calibration error by model on the same splits (data: Table 5); lower is better. The two LLM configurations sit below every other model on every split. Section 8.2 explains why this is the least secure of the headline results.</figcaption></figure>
+<figure><a href="figures/fig8_latency.png"><img src="figures/fig8_latency.png" alt="p95 added latency of rule checks on the largest tested text, 8,000 characters (data: Table 11), against the project&#x27;s own target of 100 ms. Measured on one laptop with a mock " loading="lazy"></a><figcaption>p95 added latency of rule checks on the largest tested text, 8,000 characters (data: Table 11), against the project's own target of 100 ms. Measured on one laptop with a mock model and synthetic text; shorter texts are faster on every row.</figcaption></figure>
+<figure><a href="figures/fig9_redteam.png"><img src="figures/fig9_redteam.png" alt="Outcome of each scenario in set redteam-v1.1 (data: Table 12). Green tiles were handled as expected (blocked, masked, escalated or, for benign requests, allowed); red tiles are the" loading="lazy"></a><figcaption>Outcome of each scenario in set <code>redteam-v1.1</code> (data: Table 12). Green tiles were handled as expected (blocked, masked, escalated or, for benign requests, allowed); red tiles are the three evasion variants (leetspeak, non-English and base64) that the pattern-based checks allowed through. Run against a mock model with hand-written prompts.</figcaption></figure>
+<figure class="wide"><a href="figures/fig1_timeline_2026.png"><img src="figures/fig1_timeline_2026.png" alt="Dated changes during 2026 to instruments and frameworks cited in Sections 2.1 and 2.2. Each date is the one given in the text, where its source and verification tag appear; the Cyb" loading="lazy"></a><figcaption>Dated changes during 2026 to instruments and frameworks cited in Sections 2.1 and 2.2. Each date is the one given in the text, where its source and verification tag appear; the Cyber Resilience Act date is described from the primary text without re-fetching it [nrf], and the EU dates rely on the Commission page updated 27 November 2026. The figure shows that changes arrived in most months of the year; it is not a complete list.</figcaption></figure>
+  </div>
+</section>
+
+<section id="status">
+  <div class="section-head"><span class="label">Status</span><h2>What is verified and what is not</h2></div>
+  <div class="split">
+    <div class="tile"><span class="label">Verified</span><ul>
+      <li>Versioned, citable storage of every source document and uploaded policy.</li>
+      <li>Tenant isolation and the append-only audit log, tested against a real database.</li>
+      <li>Live ingestion of all nine public sources on 28 November 2026 (one returned no new records).</li>
+    </ul></div>
+    <div class="tile"><span class="label">Not yet verified</span><ul>
+      <li>Accuracy of control mapping on the system's own data, and on three of the seven codes anywhere.</li>
+      <li>Agreement of the gap-analysis judge with human reviewers.</li>
+      <li>Guardrails against a real model under adaptive attack. Results so far use a mock model on one laptop.</li>
+    </ul></div>
+  </div>
+  <p class="notice" style="margin-top:22px"><strong>Automated analysis, not legal advice.</strong> Citations in the paper marked <code>[abs]</code>, <code>[snip]</code>, <code>[sec]</code> or <code>[nrf]</code> have not been checked against the primary text.</p>
+</section>
+
+<footer>The University of Texas at Austin, AI 391M course project · November 2026. Source code is not published on this site.</footer>
+</div>
+</body>
+</html>

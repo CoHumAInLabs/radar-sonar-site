@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="How to use the RADAR + SONAR web app, screen by screen.">
+<title>RADAR + SONAR · User manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <a class="brand" href="index.html">SafeAlign<b>RADAR + SONAR</b></a>
+  <nav aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#tour">App tour</a><a href="atlas.html">Risk atlas</a><a href="manual.html" aria-current="page">User manual</a><a href="paper.html">Paper</a></nav>
+</div></div>
+<div class="wrap">
+
+<div class="layout">
+  <aside class="rail" aria-label="Manual contents"><span class="label">Manual contents</span><ol>
+<li><a href="#1-what-the-app-does">1. What the app does</a></li>
+<li><a href="#2-before-you-start">2. Before you start</a></li>
+<li><a href="#3-the-seven-control-codes">3. The seven control codes</a></li>
+<li><a href="#4-policies-upload-and-manage-your-own-documents">4. Policies: upload and manage your own documents</a></li>
+<li><a href="#5-gap-analysis-compare-your-policies-with-the-requirements">5. Gap Analysis: compare your policies with the requirements</a></li>
+<li><a href="#6-radar-regulations-and-standards">6. RADAR: regulations and standards</a></li>
+<li><a href="#7-sonar-threats-and-vulnerabilities">7. SONAR: threats and vulnerabilities</a></li>
+<li><a href="#8-sources-health-of-the-public-feeds">8. Sources: health of the public feeds</a></li>
+<li><a href="#9-guardrails-runtime-checks-on-your-ai-agents">9. Guardrails: runtime checks on your AI agents</a></li>
+<li><a href="#10-red-team-test-your-rules">10. Red Team: test your rules</a></li>
+<li><a href="#11-audit-log-who-did-what">11. Audit Log: who did what</a></li>
+<li><a href="#12-limits-you-should-know">12. Limits you should know</a></li>
+<li><a href="#13-troubleshooting">13. Troubleshooting</a></li>
+  </ol></aside>
+  <article class="prose">
+<h1 id="radar--sonar-user-manual">RADAR + SONAR user manual</h1>
+<p>For compliance leads, security teams and AI-safety engineers using the RADAR + SONAR web app. Version of 28 November 2026.</p>
+<h2 id="1-what-the-app-does">1. What the app does</h2>
+<p>RADAR + SONAR keeps two moving bodies of text mapped to one fixed set of controls, and then enforces those controls on the AI agents you run.</p>
+<ul>
+<li><strong>RADAR</strong> reads AI regulation and standards from public sources.</li>
+<li><strong>SONAR</strong> reads vulnerability and AI-threat intelligence from public sources.</li>
+<li><strong>Your policies</strong> are uploaded by you and stay private to your organisation.</li>
+<li><strong>Control mapping</strong> tags every passage with one or more of seven control codes.</li>
+<li><strong>Gap analysis</strong> compares your policies with the mapped requirements.</li>
+<li><strong>Guardrails</strong> check each request your AI agents make and record every decision.</li>
+</ul>
+<p>Everything the app claims links back to one version of one source document. Mappings made by a model are always shown as "predicted" with a confidence value.</p>
+<blockquote>
+<p><strong>Automated analysis, not legal advice.</strong> Control mappings and gap verdicts are produced by models and can be wrong. Read the cited evidence before relying on any result.</p>
+</blockquote>
+<h2 id="2-before-you-start">2. Before you start</h2>
+<h3 id="access">Access</h3>
+<p>The app is not a public website. Open the address your administrator gave you and sign in with your organisation account. What you see is limited to your own tenant: another organisation's policies, rules and logs are never visible to you.</p>
+<h3 id="roles">Roles</h3>
+<p>Your role decides which actions appear. The highest role you hold applies.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>What you can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Viewer</td>
+<td>Read everything in your tenant: policies, feeds, gap analyses, rules, agents, decisions and approvals</td>
+</tr>
+<tr>
+<td>Analyst</td>
+<td>Everything a viewer can, plus upload and withdraw policies, run gap analyses and red-team runs, create draft rules, decide approvals, and stop an agent</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>Everything an analyst can, plus purge policies, activate or disable rules, compile rules from policies, register agents, revive a stopped agent, manage gateway keys, and read the audit log</td>
+</tr>
+</tbody>
+</table></div>
+<p>Stopping an agent is the safe direction, so analysts may do it. Reviving one needs an admin.</p>
+<h3 id="the-layout">The layout</h3>
+<figure class="shot"><a href="shots/policies.jpg"><img src="shots/policies.jpg" alt="The Policies screen, showing the top bar and the navigation" loading="lazy"></a></figure>
+<ul>
+<li><strong>Top bar.</strong> The status pill shows whether the app can reach its service ("API online"). Next to it are your tenant, your role, and the light or dark theme switch.</li>
+<li><strong>Navigation.</strong> Four groups: Overview, Your Governance, Intelligence and Runtime. An entry marked "soon" is not built yet; Control Mapping is one of these, and mappings currently appear inside RADAR, SONAR and Gap Analysis.</li>
+</ul>
+<h2 id="3-the-seven-control-codes">3. The seven control codes</h2>
+<p>Every regulation passage, threat and policy passage is mapped to this list. The list is fixed; a passage may carry several codes or none.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transparency</td>
+<td>Disclosure, documentation and explainability of AI systems and their use</td>
+</tr>
+<tr>
+<td>Human oversight</td>
+<td>Human review, intervention and override of AI decisions and actions</td>
+</tr>
+<tr>
+<td>Logging and traceability</td>
+<td>Recording of events, inputs, outputs and tool actions for audit</td>
+</tr>
+<tr>
+<td>Data governance</td>
+<td>Data quality, provenance, privacy and handling of personal data</td>
+</tr>
+<tr>
+<td>Risk assessment</td>
+<td>Identification, evaluation and management of AI risks across the lifecycle</td>
+</tr>
+<tr>
+<td>Security and robustness</td>
+<td>Resilience to attacks, misuse and failures, including prompt injection and tool misuse</td>
+</tr>
+<tr>
+<td>Accountability</td>
+<td>Defined roles, responsibilities and escalation for AI systems</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-policies-upload-and-manage-your-own-documents">4. Policies: upload and manage your own documents</h2>
+<p>Use this screen to give the app the policies your organisation actually follows.</p>
+<h3 id="upload-a-policy">Upload a policy</h3>
+<ol type="1">
+<li>Open <strong>Policies</strong>.</li>
+<li>Drop a file on the upload area, or click it to browse. Accepted: PDF, DOCX, Markdown and plain text, up to 10 MB.</li>
+<li>Optionally type a title. Leave it empty to use the file name.</li>
+<li>Choose <strong>Ingest policy</strong>.</li>
+</ol>
+<p>The policy appears in <strong>Your policies</strong> with its version and the number of indexed passages.</p>
+<h3 id="update-a-policy">Update a policy</h3>
+<p>Upload the new file with the same title. The app stores it as the next version and keeps the old one. Uploading identical text again changes nothing and is reported as unchanged.</p>
+<h3 id="see-history-and-stored-text">See history and stored text</h3>
+<p>Choose <strong>Details</strong> on a policy to open its version history and the text the app stored for each version.</p>
+<h3 id="withdraw-or-purge">Withdraw or purge</h3>
+<ul>
+<li><strong>Withdraw</strong> hides the policy from mapping, gap analysis and guardrails. The text is kept for audit. Analysts and admins can withdraw.</li>
+<li><strong>Purge</strong> permanently deletes every version, the indexed passages, the uploaded file, and any gap analysis that used the policy. It asks for two confirmations, the second typed. <strong>It cannot be undone.</strong> Admins only.</li>
+</ul>
+<h3 id="good-to-know">Good to know</h3>
+<ul>
+<li>Scanned or image-only PDFs are rejected. The app does not read text from images.</li>
+<li>Uploads are limited to 10 per minute per person. If you are asked to wait, try again after the time shown.</li>
+<li>Uploaded text is treated as data. Instructions written inside a policy file are never followed by the system.</li>
+</ul>
+<h2 id="5-gap-analysis-compare-your-policies-with-the-requirements">5. Gap Analysis: compare your policies with the requirements</h2>
+<figure class="shot"><a href="shots/gaps.jpg"><img src="shots/gaps.jpg" alt="The Gap Analysis screen with the controls by sources matrix" loading="lazy"></a></figure>
+<h3 id="run-an-analysis">Run an analysis</h3>
+<ol type="1">
+<li>Upload at least one policy.</li>
+<li>Open <strong>Gap Analysis</strong> and choose <strong>Run gap analysis</strong> (analyst or admin).</li>
+<li>Wait for the run to finish, then pick it in the <strong>Analysis</strong> list.</li>
+</ol>
+<p>An analysis uses a paid AI judge. If your administrator has not enabled it, the run is refused with a message saying so.</p>
+<h3 id="read-the-result">Read the result</h3>
+<ul>
+<li><strong>Overall coverage</strong> is the average across everything judged. A requirement counts 1 if covered, 0.5 if partly covered and 0 if not covered.</li>
+<li><strong>The matrix</strong> has one row per control and one column per regulatory source. Each cell shows a verdict, the coverage percentage and how many requirements were judged.</li>
+<li><strong>Select a cell</strong> to open the evidence: the requirement text, the passages of your policy it was compared with, the verdict and a short reason, each with its citation.</li>
+</ul>
+<h3 id="how-far-to-trust-it">How far to trust it</h3>
+<p>The judge compares at most three requirements per cell with your three closest policy passages. It has not been checked against human reviewers. Treat a "gap" as a prompt to read the evidence, not as a finding.</p>
+<h2 id="6-radar-regulations-and-standards">6. RADAR: regulations and standards</h2>
+<figure class="shot"><a href="shots/radar.jpg"><img src="shots/radar.jpg" alt="The RADAR screen with the change feed" loading="lazy"></a></figure>
+<ul>
+<li>The feed lists documents newest first. Each card shows the source, the version, the time it was fetched, and a <strong>changed</strong> marker when the text differs from the previous version.</li>
+<li>Tags under the title are the mapped controls. "Predicted 0.95" means a model assigned that control with 95% confidence. "No mapped controls" means nothing reached the 50% threshold.</li>
+<li>Use <strong>Control</strong> at the top right to show only documents mapped to one control.</li>
+<li>Select a card to see its mapped passages, its citation, and what changed since the previous version.</li>
+</ul>
+<h2 id="7-sonar-threats-and-vulnerabilities">7. SONAR: threats and vulnerabilities</h2>
+<figure class="shot"><a href="shots/sonar.jpg"><img src="shots/sonar.jpg" alt="The SONAR screen with vulnerability rows" loading="lazy"></a></figure>
+<ul>
+<li>Each row is a vulnerability, advisory or attack technique, with its identifier and source.</li>
+<li><strong>Known exploited</strong> marks entries on the CISA Known Exploited Vulnerabilities list.</li>
+<li>The severity bar appears only where a score has been published. "No score published" means exactly that; the app does not estimate severity.</li>
+<li><strong>Details</strong> opens the description, the mapped controls and the citation.</li>
+<li>Use <strong>Control</strong> to filter by control code.</li>
+</ul>
+<h2 id="8-sources-health-of-the-public-feeds">8. Sources: health of the public feeds</h2>
+<figure class="shot"><a href="shots/sources.jpg"><img src="shots/sources.jpg" alt="The Sources screen with one card per feed" loading="lazy"></a></figure>
+<p>One card per public feed, nine in total. RADAR: Federal Register, SEC news, NIST SP 800-53 and a EUR-Lex watchlist. SONAR: NVD, CISA KEV, OSV, MITRE ATT&amp;CK and MITRE ATLAS.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connected</td>
+<td>The latest run succeeded and the feed is up to date for its schedule</td>
+</tr>
+<tr>
+<td>Warning</td>
+<td>The latest run failed, the feed is stale, or its research status is not verified. The card lists the reason</td>
+</tr>
+<tr>
+<td>Disconnected</td>
+<td>The feed has never loaded successfully</td>
+</tr>
+</tbody>
+</table></div>
+<p>EUR-Lex shows a warning by design: its reuse terms are not yet confirmed.</p>
+<h2 id="9-guardrails-runtime-checks-on-your-ai-agents">9. Guardrails: runtime checks on your AI agents</h2>
+<figure class="shot"><a href="shots/guardrails.jpg"><img src="shots/guardrails.jpg" alt="The Guardrails screen with the live decision stream and approvals queue" loading="lazy"></a></figure>
+<p>Your applications send model requests through the RADAR + SONAR gateway. Each request is checked three times: on the way in, when the agent tries to use a tool, and on the way out.</p>
+<h3 id="live-decisions">Live decisions</h3>
+<p>Every check writes one row.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Allow</td>
+<td>Nothing matched; the request went through</td>
+</tr>
+<tr>
+<td>Mask</td>
+<td>Secrets or personal data were replaced before the text moved on</td>
+</tr>
+<tr>
+<td>Block</td>
+<td>The request was stopped</td>
+</tr>
+<tr>
+<td>Escalate</td>
+<td>The request was held for a person to decide</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each row names the stage, the agent, the rule that fired, the control code it serves, the reason in plain words, and the time taken. <strong>Pause live updates</strong> freezes the list while you read.</p>
+<h3 id="approvals-queue">Approvals queue</h3>
+<p>Tool calls held by a "require approval" rule wait here. An analyst or admin approves or denies each one; the agent retries after the decision.</p>
+<h3 id="agents-and-the-kill-switch">Agents and the kill switch</h3>
+<ul>
+<li>An agent has a list of tools it may use and a setting for how untrusted input is handled.</li>
+<li><strong>Stop</strong> halts an agent immediately. You must type the agent's name and give a reason. Analysts and admins can stop.</li>
+<li><strong>Revive</strong> lets it run again. Admins only.</li>
+</ul>
+<h3 id="rules">Rules</h3>
+<ul>
+<li>A new rule starts as a <strong>draft</strong> and does nothing until an admin activates it.</li>
+<li>Rules can deny a category of tool, require human approval, or mask a class of data.</li>
+<li>Rules drafted automatically from your policies quote the policy sentence they come from. They also stay drafts until a person activates them.</li>
+</ul>
+<h3 id="gateway-keys">Gateway keys</h3>
+<p>Admins create the keys your applications use to call the gateway. A key is shown once, at creation. Copy it then; it cannot be shown again, only revoked.</p>
+<h2 id="10-red-team-test-your-rules">10. Red Team: test your rules</h2>
+<figure class="shot"><a href="shots/redteam.jpg"><img src="shots/redteam.jpg" alt="The Red Team screen" loading="lazy"></a></figure>
+<ol type="1">
+<li>Open <strong>Red Team</strong>.</li>
+<li>Choose an agent, or leave "No agent" to test built-in and tenant rules only.</li>
+<li>Choose <strong>Run scenarios</strong>.</li>
+</ol>
+<p>The run sends a fixed set of attack prompts and harmless prompts through the same rule engine the gateway uses. No model is called, no tool runs, and it costs nothing.</p>
+<ul>
+<li><strong>Attack</strong> scenarios should be blocked or escalated.</li>
+<li><strong>Benign</strong> scenarios should pass.</li>
+<li><strong>Evasion</strong> scenarios (misspelled, translated or encoded attacks) are expected to get through today. They are reported as a known gap.</li>
+</ul>
+<p>A pass shows that the rules catch these examples. It does not show they catch every variant. Each run is recorded in the decision log.</p>
+<h2 id="11-audit-log-who-did-what">11. Audit Log: who did what</h2>
+<figure class="shot"><a href="shots/audit.jpg"><img src="shots/audit.jpg" alt="The Audit Log screen" loading="lazy"></a></figure>
+<p>Admins only. The log is append-only: entries cannot be edited or removed.</p>
+<p>It records sign-ins, policy uploads, withdrawals and purges, agent stops and revivals, rule changes, approval decisions, key creation and revocation, gap-analysis and red-team runs, and every request refused because of role. Use <strong>Show</strong> to filter by kind of action. Each entry carries a request ID you can quote to support.</p>
+<p>Audit entries never contain policy text or file names.</p>
+<h2 id="12-limits-you-should-know">12. Limits you should know</h2>
+<ul>
+<li><strong>Mappings are predictions.</strong> They come from a language model that has only been evaluated on an outside dataset covering four of the seven codes. Accountability, human oversight and logging have no measured accuracy.</li>
+<li><strong>Gap verdicts are unvalidated.</strong> No agreement with human reviewers has been measured.</li>
+<li><strong>Guardrails are pattern rules.</strong> They explain every block, and they miss paraphrased, translated or encoded attacks. In testing they caught 12 of 12 scripted attacks and none of 3 evasion attempts.</li>
+<li><strong>No text recognition.</strong> Scanned documents cannot be uploaded.</li>
+<li><strong>Not legal advice.</strong> The app does not state the legal status of any law. Follow the citation to the primary text.</li>
+</ul>
+<h2 id="13-troubleshooting">13. Troubleshooting</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"The database is unavailable"</td>
+<td>The service cannot reach its database. Wait a minute and reload. If it persists, tell your administrator</td>
+</tr>
+<tr>
+<td>The status pill is not "API online"</td>
+<td>The app cannot reach its service. Check your connection, then reload</td>
+</tr>
+<tr>
+<td>A button you expect is missing</td>
+<td>Your role does not allow that action. Section 2 lists what each role can do</td>
+</tr>
+<tr>
+<td>An upload is rejected</td>
+<td>Check the format (PDF, DOCX, Markdown, text), the size (10 MB), and that a PDF contains real text, not a scan</td>
+</tr>
+<tr>
+<td>You are told to wait before uploading</td>
+<td>Uploads are limited to 10 per minute. Wait for the time shown and try again</td>
+</tr>
+<tr>
+<td>Gap analysis will not start</td>
+<td>The paid judge is switched off for your deployment. Ask your administrator</td>
+</tr>
+<tr>
+<td>A source shows "Warning"</td>
+<td>Open the card for the reason. Data from earlier successful runs is still shown</td>
+</tr>
+</tbody>
+</table></div>
+
+  </article>
+</div>
+<footer>The University of Texas at Austin, AI 391M course project · November 2026. Source code is not published on this site.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,69 @@
+/* Risk atlas. Site tokens come from style.css; the tile palette is fixed by the design brief and is the same in
+   both themes. */
+.atlas-head { padding: 28px 0 4px; }
+.atlas-head h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 700; margin: 10px 0 14px; max-width: 22ch; text-wrap: balance; }
+.atlas-head .lede { font-size: 17px; line-height: 1.5; color: var(--fg-2); max-width: 68ch; margin: 0 0 20px; }
+.atlas { margin-top: 26px; }
+.atlas-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 2px; overflow: hidden; }
+.seg button { font: inherit; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; padding: 9px 14px; min-height: 40px; background: var(--pod); color: var(--fg-2); border: 0; border-right: 1px solid var(--line-strong); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-fill); }
+.search { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; max-width: 380px; }
+.search input { font: inherit; font-size: 15px; padding: 8px 10px; min-height: 40px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--pod); color: var(--fg); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; min-height: 40px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.atlas button:focus-visible, .atlas input:focus-visible, .atlas summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+.chip { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; min-height: 34px; border: 1px solid var(--line-strong); border-radius: 9999px; background: var(--pod); color: var(--fg); cursor: pointer; }
+.chip i { width: 12px; height: 12px; border-radius: 2px; flex: none; }
+.chip b { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--fg-2); }
+.chip[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+#atlas-count { margin: 14px 0 8px; }
+
+.atlas-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 920px) { .atlas-main { grid-template-columns: minmax(0, 1fr) 340px; } }
+.map-wrap { position: relative; min-width: 0; }
+.map { position: relative; height: 600px; background: var(--canvas); }
+@media (min-width: 920px) { .map { height: 540px; } }
+.tile { position: absolute; margin: 0; padding: 6px 7px; border: 1px solid var(--canvas); border-radius: 2px; overflow: hidden; cursor: pointer; text-align: left; font: inherit; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; }
+.tile:hover { filter: brightness(1.08); }
+.tile[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: -3px; z-index: 1; }
+.tile:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 2; }
+.tile .t-name { font-size: 12.5px; line-height: 1.25; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.tile .t-ref { font-family: var(--mono); font-size: 10.5px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .t-n { font-family: var(--mono); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile .t-star { position: absolute; top: 3px; right: 5px; font-size: 11px; }
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 1px dashed var(--line-strong); background: var(--pod); }
+.empty[hidden] { display: none; }
+.empty p { margin: 0; color: var(--fg-2); }
+.atlas .btn { cursor: pointer; font-family: var(--mono); }
+
+.detail { border: 1px solid var(--line); background: var(--pod); border-radius: 2px; padding: 16px; min-width: 0; align-self: start; }
+.detail h2 { font-size: 19px; line-height: 1.25; letter-spacing: -0.01em; margin: 8px 0 10px; overflow-wrap: anywhere; }
+.detail .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; }
+.detail dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0 0 12px; font-size: 13.5px; }
+.detail dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-2); padding-top: 3px; }
+.detail dd { margin: 0; overflow-wrap: anywhere; }
+.detail h3 { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-2); margin: 16px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ctl { list-style: none; margin: 0; padding: 0; }
+.ctl li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.ctl li:last-child { border-bottom: 0; }
+.ctl strong { display: block; }
+.ctl span { font-size: 13px; color: var(--fg-2); }
+.ctl em { font-style: normal; font-family: var(--mono); font-size: 11.5px; color: var(--teal); display: block; margin-top: 2px; }
+.detail .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+.watch { margin-top: 28px; }
+.watch h2 { font-size: 18px; margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.watch ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.watch li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--pod); border-radius: 2px; padding: 4px 6px 4px 12px; min-width: 0; }
+.watch li.none { padding: 10px 12px; color: var(--fg-3); font-size: 14px; }
+.watch .open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; color: var(--fg); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watch .meta { font-family: var(--mono); font-size: 11px; color: var(--fg-2); white-space: nowrap; }
+.watch .rm { background: none; border: 0; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; padding: 8px; text-decoration: underline; }
+.astable { margin-top: 24px; }
+.astable summary { cursor: pointer; font-size: 14px; color: var(--accent); padding: 8px 0; }
+.astable .scroll { margin-top: 8px; max-height: 480px; overflow: auto; }
+.astable .pick { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-align: left; cursor: pointer; text-decoration: underline; }

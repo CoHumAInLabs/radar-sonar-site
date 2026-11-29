@@ -1,0 +1,1843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="From Rulebook to Runtime Machine Learning for mapping AI regulation and cyber threats onto enforceable controls in RADAR + SONAR">
+<title>RADAR + SONAR · Paper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <a class="brand" href="index.html">SafeAlign<b>RADAR + SONAR</b></a>
+  <nav aria-label="Pages"><a href="index.html">Overview</a><a href="index.html#tour">App tour</a><a href="atlas.html">Risk atlas</a><a href="manual.html">User manual</a><a href="paper.html" aria-current="page">Paper</a></nav>
+</div></div>
+<div class="wrap">
+
+<p class="notice"><strong>Course paper, AI 391M (UT Austin).</strong> Draft of 28 November 2026. The paper marks how each outside source was read: <code>[abs]</code> abstract only, <code>[snip]</code> search summary, <code>[sec]</code> secondary commentary, <code>[nrf]</code> not re-fetched. Tagged claims have not been checked against the primary text.</p>
+<div class="layout">
+  <aside class="rail" aria-label="Paper contents"><span class="label">Paper contents</span><ol>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#introduction-two-streams-of-text-one-set-of-controls-and-need-to-human-experts-to-review-on-dynamic-basis">1. Introduction</a></li>
+<li><a href="#background-the-obligations-move-faster-than-any-hand-built-crosswalk">2. Background</a></li>
+<li><a href="#related-work-strong-baselines-fragile-labels-and-defences-that-fail-under-adaptation">3. Related work</a></li>
+<li><a href="#system-design-every-mapping-is-citable-to-a-document-version-before-any-model-runs">4. System design</a></li>
+<li><a href="#methods-one-interface-from-regex-rules-to-an-llm-with-unknown-labels-kept-unknown">5. Methods</a></li>
+<li><a href="#experimental-setup-and-results-a-zero-shot-lead-on-borrowed-labels-and-a-benchmark-that-rewards-ignoring-the-query">6. Experimental setup and results</a></li>
+<li><a href="#the-controls-and-guardrails-layer-deterministic-checks-that-explain-every-block-and-miss-every-paraphrase">7. The controls and guardrails layer</a></li>
+<li><a href="#discussion-where-the-system-agrees-with-the-literature-and-where-the-literature-says-not-to-trust-it-yet">8. Discussion</a></li>
+<li><a href="#a-recommended-control-and-guardrail-set-for-a-regulated-deployer-keyed-to-the-seven-codes">9. A recommended control and guardrail set for a regulated deployer, keyed to the seven codes</a></li>
+<li><a href="#threats-to-validity-and-limitations">10. Threats to validity and limitations</a></li>
+<li><a href="#future-work">11. Future work</a></li>
+<li><a href="#conclusion">12. Conclusion</a></li>
+<li><a href="#references">References</a></li>
+<li><a href="#appendix-a.-extended-background-regulatory-instruments-and-threat-data">Appendix A. Extended background</a></li>
+<li><a href="#appendix-b.-extended-related-work">Appendix B. Extended related work</a></li>
+<li><a href="#appendix-c.-data-and-method-details">Appendix C. Data and method details</a></li>
+<li><a href="#appendix-d.-additional-experimental-results">Appendix D. Additional experimental results</a></li>
+<li><a href="#appendix-e.-gap-analysis-with-an-llm-judge">Appendix E. Gap analysis with an LLM judge</a></li>
+<li><a href="#appendix-f.-guardrail-details">Appendix F. Guardrail details</a></li>
+<li><a href="#appendix-g.-recommended-controls-and-runtime-guardrails-by-control-code">Appendix G. Recommended controls and runtime guardrails by control code</a></li>
+<li><a href="#appendix-h.-claims-evidence-and-further-limitations">Appendix H. Claims, evidence and further limitations</a></li>
+  </ol></aside>
+  <article class="prose">
+<h1 id="from-rulebook-to-runtime"><strong><u>From Rulebook to Runtime</u></strong></h1>
+<h1 id="machine-learning-for-mapping-ai-regulation-and-cyber-threats-onto-enforceable-controls-in-radar-sonar"><em><strong>Machine Learning for mapping AI regulation and cyber threats onto enforceable controls in RADAR + SONAR</strong></em></h1>
+<p>The University of Texas at Austin, AI 391M (Machine Learning) course project</p>
+<p>Draft of 28 November 2026. App tour: <a href="https://cohumainlabs.github.io/radar-sonar-site/">https://cohumainlabs.github.io/radar-sonar-site/</a>; paper: <a href="https://cohumainlabs.github.io/radar-sonar-site/paper.html">https://cohumainlabs.github.io/radar-sonar-site/paper.html</a>; user manual: <a href="https://cohumainlabs.github.io/radar-sonar-site/manual.html">https://cohumainlabs.github.io/radar-sonar-site/manual.html</a>. The code is submitted separately as a zip file. Figures are generated from the tables in this paper by <code>figures/make_figures.py</code>.</p>
+<h2 id="abstract"><strong>Abstract</strong></h2>
+<p>Organizations in regulated industries must keep two moving bodies of text, regulation and security-threat intelligence, mapped to a stable set of internal controls, and must then enforce those controls on the AI systems they run. This paper studies how far machine learning carries that task, using <strong>RADAR + SONAR</strong> <em>(RADAR: Regulatory Alignment, Detection And Response for Agentic Risks; SONAR: Security Observation, Notification And Response for Agentic Risks)</em>, a governance and security system that ingests nine public regulatory and threat sources into a version-aware, provenance-carrying store, classifies 1,200-character chunks into a seven-code control taxonomy, compares customer policies against mapped requirements with an LLM judge, and enforces rules at an OpenAI-compatible gateway. On the only labelled data available, the external AGORA archive with <strong>four of the seven codes scored</strong>, a zero-shot LLM classifier reaches micro F1 of 0.615 to 0.682 across three document-level splits against 0.512 to 0.657 across the three supervised models, with expected calibration error of 0.030 to 0.050 against 0.086 to 0.229 for the other models; split-to-split variance is as large as most between-model gaps and no significance claim is supported. A threat-to-control retrieval experiment is a deliberate negative result: a text-free popularity baseline (P@10 0.479) beats TF-IDF (0.061) and MiniLM (0.039) on an unreviewed silver standard. The pattern-based gateway adds at most 12.794 ms at p95 for rule checks and handles 12 of 12 scripted attacks and 5 of 5 benign requests, but <strong>catches none of three evasion scenarios</strong>, and all guardrail numbers were obtained against a mock model on one laptop with synthetic text. The system has <strong>no human gold labels, no inter-annotator agreement, and no measured agreement for its gap-analysis judge</strong>. We set these results against the literature on legal NLP, threat-intelligence mapping and runtime guardrails, and derive a control and guardrail set, keyed to the seven codes, for a regulated-industry deployer. The central finding is that the engineering needed to make machine-generated mappings citable, versioned and overridable is mature, while the evidence that the mappings are correct is not.</p>
+<h2 id="introduction-two-streams-of-text-one-set-of-controls-and-need-to-human-experts-to-review-on-dynamic-basis"><strong>1. Introduction: Two streams of text, one set of controls, and need to human experts to review on dynamic basis</strong></h2>
+<h3 id="problem-statement"><strong>1.1 Problem statement</strong></h3>
+<p>A bank, insurer or hospital that deploys AI answers to several rule-makers at once, and each of them publishes text that changes. The same organization also consumes vulnerability feeds and adversary-technique catalogues that change faster still. Neither stream is usable until someone has decided which internal control each item bears on: whether a new provision is about logging or human oversight, whether a new attack technique is answered by an access control the organization already operates. We call the first decision <strong>regulation mapping</strong> and the second <strong>security-risk mapping</strong>. Both are, formally, the assignment of a short text to zero or more codes from a fixed control taxonomy, followed by a comparison of the organization’s own policies against what the mapped text requires, followed by enforcement of the resulting rules on running systems. However, the following three facts make this hard :-</p>
+<ol type="1">
+<li><p>First, the inputs do not hold still. In 2026 alone the notes behind this paper record dated changes to at least eight instruments a multinational financial firm would track, including replacement of the United States banking model-risk guidance, repeal and re-enactment of the Colorado AI law before it ever applied, and amendment of the EU AI Act's application dates (Section 2 and Appendix A).</p></li>
+<li><p>Second, hand-built crosswalks lag: NIST's AI Resource Center lists 13 crosswalk documents for its AI Risk Management Framework, the only EU AI Act entry dates from January 2023 and maps to the proposed Act, and nothing on the page is dated after 14 August 2025 (<a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/crosswalks/">NIST AIRC crosswalks</a>).</p></li>
+<li><p>Third, there is no public gold dataset that maps regulatory provisions, or threat descriptions, to a control catalogue; the legal NLP benchmarks measure neighboring tasks, and the threat-intelligence literature maps text to ATT&amp;CK or CWE and relies on curated crosswalks for the hop to controls (Section 3).</p></li>
+</ol>
+<p>The question this paper asks is therefore narrow and empirical: <strong>given a small control taxonomy, which machine-learning techniques map regulation and threat text to controls well enough to act on, how should the mapped controls be enforced at runtime, and what evidence would justify trusting either step?</strong></p>
+<h3 id="contributions">1.2 Contributions</h3>
+<p>This paper makes the following five contributions, and it is explicit about the limits of each.</p>
+<ol type="1">
+<li><p>First, it describes a working system, RADAR + SONAR (RADAR: Regulatory Alignment, Detection and Response for Agentic Risks; SONAR: Security Observation, Notification and Response for Agentic Risks), whose data layer makes every machine-generated mapping citable to a document version, content hash and ingestion run, and whose mapping layer lets human labels override model output per chunk.</p></li>
+<li><p>Second, it reports a five-family classifier comparison (keyword rules, TF-IDF with logistic regression, frozen sentence embeddings with logistic regression, a fine-tuned MiniLM, and a zero-shot and few-shot LLM) on three document-level splits of an external dataset, with per-code confusion counts and calibration error.</p></li>
+<li><p>Third, it reports and keeps a negative result on threat-to-control retrieval that says more about the benchmark than about the rankers.</p></li>
+<li><p>Fourth, it describes a deterministic guardrail gateway whose every decision carries a rule identifier, a control code and, where applicable, a MITRE ATLAS technique identifier, with a latency benchmark and a scripted red team run that includes documented misses.</p></li>
+<li><p>Fifth, it sets these results against the published literature and derives a recommended control and guardrail set for a regulated deployer, keyed to the seven control codes.</p></li>
+</ol>
+<p>What the paper does <strong>not</strong> contribute is equally important. It contains no evaluation on the system's own chunks, no result for three of the seven codes, no human agreement statistic of any kind, no validation of the gap-analysis judge, and no guardrail measurement against a real model or an adaptive attacker.</p>
+<h3 id="evidence-conventions-used-in-this-paper">1.3 Evidence conventions used in this paper</h3>
+<p>Every empirical number about the system is taken from a read-only review of the project code, which is submitted separately as a zip file, and is attributed to the file that records it. Figures the reviewer computed from committed files (for example a mean over three seeds) are marked "derived". For the literature and for regulatory facts, the research notes this paper is built on recorded how each source was read, and the paper carries those labels over. The details are as follows:-</p>
+<ol type="1">
+<li><p>An untagged citation means the fact was read on the cited page.</p></li>
+<li><p><strong>[abs]</strong> means only the abstract or landing page was read.</p></li>
+<li><p><strong>[snip]</strong> means the fact was seen only in a search-result summary and should be treated as secondary until re-read.</p></li>
+<li><p><strong>[sec]</strong> means law-firm, vendor, trade-press or NGO commentary.</p></li>
+<li><p><strong>[nrf]</strong> means the description follows the well-known primary text at the cited URL, but that URL was not opened in the research session, so current status is not re-verified.</p></li>
+</ol>
+<p>Venues given from the note-taker's memory and not shown on the page read are flagged "venue from memory". No claim in this paper should be read as a statement about the legal status of any law beyond what is attributed to a dated primary source, and nothing here is legal advice.</p>
+<h2 id="background-the-obligations-move-faster-than-any-hand-built-crosswalk"><strong>2. Background: the Obligations move faster than any Hand-built Crosswalk</strong></h2>
+<h3 id="regulation-tracked-instruments-changed-during-2026"><strong>2.1 Regulation: tracked Instruments changed during 2026</strong></h3>
+<p><strong>The EU AI Act.</strong> The European Commission's AI Act policy page, last updated 27 November 2026 and read on 28 November 2026, states that Regulation (EU) 2024/1689 entered into force on 1 August 2024 and "became applicable on 2 August 2026, with some exceptions", with prohibited practices and AI literacy applying from 2 February 2025 and governance and general-purpose model obligations from 2 August 2025. The same page states that under the "AI Omnibus", proposed 19 November 2025 and in force 27 July 2026, the Annex III high-risk use cases are extended to <strong>2 December 2027</strong> and Annex I (AI in regulated products) to <strong>2 August 2028</strong>, and that a ninth prohibition applies from 2 December 2026 (<a target="_blank" rel="noopener" href="https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai">European Commission</a>). The other instruments tracked (United States, EU financial and security law, the United Kingdom, Singapore, international standards and healthcare) are described in Appendix A.1, and Figure A1 places the dated changes on a timeline.</p>
+<p><strong>Rate of change.</strong> The independent evidence for acceleration is the Stanford AI Index 2026: US state AI-related bills passed rose "from fewer than 10 in 2020 to 150 in 2025", and US federal AI-related regulations "from one recorded action in 2016 to 58 in 2025"; the report itself cautions that its state tracker counts only bills containing the phrase "artificial intelligence" and so captures a portion of activity (<a target="_blank" rel="noopener" href="https://hai.stanford.edu/assets/files/ai_index_report_2026_chapter_8_policy_and_governance.pdf">AI Index 2026, Chapter 8</a>). The widely repeated figure of roughly 217 regulatory alerts a day is a Thomson Reuters vendor statistic for 2019 (<a target="_blank" rel="noopener" href="https://mena.thomsonreuters.com/content/dam/ewp-m/documents/asia-region/en/pdf/reports/cost_of_compliance_2020_survey_report-thomson-reuters.pdf">Cost of Compliance 2020</a> [snip]) and is not current evidence. The notes found no independent, current count of regulatory change events for financial services.</p>
+<p>Across these instruments the same themes recur under different words: governance and accountability, risk assessment, data governance, transparency, human oversight, logging, and security and robustness, with third-party risk and change management appearing nearly as often. That observation is the note-taker's synthesis from the provisions above, not a published crosswalk, but it is the empirical case for a small taxonomy.</p>
+<h3 id="threats-the-enrichment-layer-under-vulnerability-data-is-no-longer-universal"><strong>2.2 Threats: the Enrichment Layer under Vulnerability Data is no longer Universal</strong></h3>
+<p><strong>NIST’s National Vulnerability Database and CISA’s Known Exploited Vulnerabilities</strong>:- Threat data is layered: CVE records, enrichment with severity, weakness class and affected-product data, exploitation signals, and adversary-behaviour catalogues. The enrichment layer changed in 2026. NIST announced on 15 April 2026 that the National Vulnerability Database now prioritises enrichment for CVEs in CISA's Known Exploited Vulnerabilities catalogue, CVEs for software used in the federal government and "critical software", labels the rest "Lowest Priority - not scheduled for immediate enrichment", and "will no longer routinely" publish its own severity score where the CVE's numbering authority supplied one; the announcement reports that CVE submissions rose 263% from 2020 to 2025 (<a target="_blank" rel="noopener" href="https://www.nist.gov/news-events/news/2026/04/nist-updates-nvd-operations-address-record-cve-growth">NIST, April 2026</a>). A pipeline that assumes every CVE has an NVD severity score, weakness class and product list now has to treat missing enrichment as normal. Appendix A.2 describes the exploitation signals (KEV, EPSS and severity scores), MITRE ATT&amp;CK v20 and ATLAS and the OWASP lists.</p>
+<p>The threat-to-control hop is where curation runs out. MITRE's Center for Threat-Informed Defense hosts eleven mapped frameworks; its NIST SP 800-53 mapping holds "over 6,300 individual mappings" but is pinned to ATT&amp;CK v16.1 at the newest while ATT&amp;CK is at v20, and the Mappings Explorer contains no ATLAS-to-control mapping (<a target="_blank" rel="noopener" href="https://ctid.mitre.org/mappings/">CTID Mappings Explorer</a>; <a target="_blank" rel="noopener" href="https://ctid.mitre.org/projects/nist-800-53-control-mappings/">CTID NIST 800-53 mappings</a>). The AI-specific techniques added in 2026 therefore have no curated, version-pinned control mapping in the sources found, and AI-threat-to-control links rest on community crosswalks and unfinished NIST overlays.</p>
+<h2 id="related-work-strong-baselines-fragile-labels-and-defences-that-fail-under-adaptation"><strong>3. Related work: Strong baselines, Fragile labels, and Defences that fail under Adaptation</strong></h2>
+<p>Further related work is in the appendices: LLMs as annotators and judges (Appendix B.1), weak supervision (Appendix B.2), mapping to controls (Appendix B.3) and compliance checking with LLMs (Appendix E.1).</p>
+<h3 id="legal-and-regulatory-nlp-measures-neighboring-tasks-not-control-mapping"><strong>3.1 Legal and Regulatory NLP measures neighboring tasks, not control mapping</strong></h3>
+<p>The standard benchmarks split into fixed-label classification, span extraction and inference over contracts, LLM prompting suites, and regulatory retrieval. LexGLUE gathers seven tasks, reports micro and macro F1, and uses chronological splits for six of them (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.00976">Chalkidis et al., ACL 2022</a>). CUAD provides more than 13,000 expert annotations over 41 contract clause categories; its best model reached 47.8% AUPR, with per-category AUPR ranging from near 100% to about 20% (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2103.06268">Hendrycks et al., NeurIPS 2021 D&amp;B</a>). ContractNLI poses 17 fixed hypotheses against non-disclosure agreements and asks for a three-way label with evidence spans; its best model reached NLI accuracy 0.892 but <strong>contradiction F1 of only 0.405</strong> (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.01799">Koreeda and Manning 2021</a>), which is structurally the question "does this policy satisfy requirement X, and where". LegalBench spans 162 tasks; rule recall, stating what the law says from memory, is the weakest category for nearly every model, with GPT-4 at 59.2 against 75 to 90 elsewhere (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2308.11462">Guha et al. 2023</a>). ObliQA offers 27,869 questions over 40 financial-regulatory documents; its questions were generated by GPT-4, and BM25 retrieval (Recall@10 76.1) is within about three points of the best dense retriever (79.3) (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2409.05677v2">Gokhan et al. 2024</a>). None of these maps provisions to a control catalogue.</p>
+<p>On model families, the best-read evidence is that simple baselines are hard to beat when labels are lexically distinctive. On LexGLUE, TF-IDF with a linear SVM is within about one micro-F1 point of transformers on LEDGAR and UNFAIR-ToS and loses by about nine on EUR-LEX, with gaps consistently larger in macro F1 (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.00976">Chalkidis et al. 2022</a>). Fine-tuned transformers "fail to learn" when data is scarce relative to label count (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2401.11852">Forster et al. 2024</a>). The one direct comparison of zero-shot LLMs with fine-tuned encoders on LexGLUE used gpt-3.5-turbo in 2023 and found an average micro F1 of 49.0 against 78.9 for fine-tuned models in the results table (the abstract of the same paper states 47.6, probably a version difference), with few-shot demonstrations hurting on large label sets and helping on the eight-label UNFAIR-ToS (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2304.12202">Chalkidis 2023</a>). That working paper used one prompt, 1,000-example subsamples and a 4,000-token window. The notes located no peer-reviewed 2025 or 2026 study repeating the comparison with current models, so "fine-tuned encoders still win" is an inference for 2026, not a measurement.</p>
+<h3 id="threat-intelligence-mapping-scores-swing-with-label-space-split-and-label-quality"><strong>3.2 Threat-intelligence mapping: scores swing with label space, split and label quality</strong></h3>
+<p>Published results for mapping text to ATT&amp;CK span from under 10% to over 90% F1 on nominally the same task. On 9,532 ATT&amp;CK procedure descriptions, fine-tuned SecureBERT reached samples-average F1 of 0.54, prompt-only GPT-3.5 0.60, and GPT-3.5 with retrieval 0.68, with an upper bound of 0.95 when the exact source document was retrieved (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2401.00280v1">Fayyazi et al. 2023</a>). On CTIBench, the best model reached F1 0.6388 for technique extraction and 72.0% accuracy mapping CVEs to weakness classes (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2406.07599v3">Alam et al. 2024</a>). A 2026 pipeline that adds evidence localization and a verification stage reports F1 of 87.39 at document level, falling to 58.01 with a smaller backbone model, and precision dropping from 82.15% to 55.55% when verification is removed; the same paper states that the widely used TRAM annotations contain "a significant number of annotation errors" (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2605.25836v1">Cheng et al. 2026</a>). For CVEs, a system evaluated on CTID's 296 KEV CVEs reached micro F1 of 0.44 for the exploitation technique and 0.08 for secondary impact, with recall@10 of 0.82 as a ranked list, and attributes many errors to plausible predictions missing from the labels (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2508.18439">Høst et al. 2025</a>). The notes found no study that maps vulnerability or threat text directly to SP 800-53 controls with a learned model and reports accuracy, and none that maps text to ATLAS technique identifiers.</p>
+<h3 id="runtime-guardrails-detectors-score-well-statically-and-collapse-under-adaptive-attack"><strong>3.3 Runtime guardrails: Detectors score well statically and collapse under adaptive attack</strong></h3>
+<p>The underlying threat is that LLM applications mix instructions and data in one channel; indirect prompt injection was introduced as the observation that such applications "blur the line between data and instructions" (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2302.12173">Greshake et al. 2023</a> [abs]), and NIST AI 600-1 defines both direct and indirect prompt injection (<a target="_blank" rel="noopener" href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf">NIST AI 600-1</a>). Deployed defenses are layered: a gateway hook in front of the provider, with documented modes for checks before the call, after the call, in parallel with the call, and logging only (<a target="_blank" rel="noopener" href="https://docs.litellm.ai/docs/proxy/guardrails/quick_start">LiteLLM docs</a>); classifier models on input and output; programmable rails including tool-call and tool-result rails (<a target="_blank" rel="noopener" href="https://docs.nvidia.com/nemo/guardrails/latest/index.html">NVIDIA NeMo Guardrails docs</a>); and human-in-the-loop interrupts before tool execution (<a target="_blank" rel="noopener" href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain middleware docs</a>).</p>
+<p>The effectiveness evidence comes in three tiers that should not be mixed. Vendor-reported static numbers are high: Prompt Guard 2 reports 97.5% recall at 1% false-positive rate on its own English set, while warning that adversaries may develop attacks to bypass it (<a target="_blank" rel="noopener" href="https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M">Prompt Guard 2 model card</a>); Llama Guard 4 reports English recall of 69% and multilingual recall of 43% on Meta's in-house set (<a target="_blank" rel="noopener" href="https://huggingface.co/meta-llama/Llama-Guard-4-12B">Llama Guard 4 model card</a>). Independent out-of-distribution numbers are lower: in an IBM benchmark, a fine-tuned DeBERTa detector held recall at 0.910 but its precision fell from 0.978 in distribution to 0.533 out of distribution (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2502.15427">Zizzo et al. 2025</a>). Under adaptive attack the picture changes entirely: Nasr et al. bypassed twelve published defences, with attack success "above 90% for most", including prompting defences that had reported near-zero static success rates, and human red-teamers defeated every scenario; they conclude that "empirical evaluations cannot prove that a defense is robust" (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2510.09023v1">Nasr et al. 2025</a>). Defences by design, published latency measurements and what the standards ask for are covered in Appendix B.4.</p>
+<h2 id="system-design-every-mapping-is-citable-to-a-document-version-before-any-model-runs"><strong>4. System design: every mapping is citable to a document version before any model runs</strong></h2>
+<h3 id="architecture"><strong>4.1 Architecture</strong></h3>
+<p>RADAR + SONAR has four layers. An ingestion layer pulls public sources on schedules. A data layer keeps raw responses immutable and parsed documents versioned. A mapping layer assigns control codes to chunks and compares tenant policies with mapped requirements. A runtime layer enforces rules at a gateway and records every decision. RADAR names the regulatory half and SONAR the threat half; both feed the same taxonomy. The data flow recorded in the repository is "9 registered sources -&gt; bronze (raw JSON) -&gt; documents (versioned, with provenance) -&gt; chunks" (<code>README.md</code>).</p>
+<figure><img src="media/image1.png" alt="Data flow from nine public sources through bronze, silver and chunk stores to control mapping, gap analysis and the runtime gateway" loading="lazy"><figcaption><strong>Figure 1.</strong> Data flow in RADAR + SONAR as described in Sections 4 to 7. Blue boxes are the two steps where a model's judgment enters (control mapping and gap analysis); the grey box is the deterministic runtime layer. Tenant policies enter separately from public sources and are isolated per tenant.</figcaption></figure>
+<h3 id="sources"><strong>4.2 Sources</strong></h3>
+<p>Nine public sources are declared in a single registry from which the orchestration assets, quality checks, jobs and schedules are generated (<code>pipelines/</code><code>radar_sonar_pipelines</code><code>/sources/registry.py</code>). Table C1 lists them with the counts from the live smoke run the repository records for 10 October 2026.</p>
+<h3 id="data-layer-immutable-bronze-version-aware-silver-provenance-on-every-row"><strong>4.3 Data layer: immutable bronze, version-aware silver, provenance on every row</strong></h3>
+<p>Raw responses are written once to a bronze store under a key of source, date and run identifier; the only delete path is a tenant purging its own upload. Parsed documents go to a Postgres silver layer through a single path that computes a SHA-256 hash over whitespace-normalized text and then inserts a first version, skips identical content, or writes version N+1 and marks the previous row non-current (<code>common/versioning.py</code>, <code>common/hashing.py</code>). Each document row carries source, external identifier, version, content hash, URL, publication and fetch times, and the ingestion run that produced it; downstream code reads a <code>current_documents</code> view that hides superseded versions and withdrawn policies (<code>db</code><code>/migrations/001_init.sql</code>, <code>003_tenants_policies.sql</code>). Documents are chunked on paragraph, then sentence, boundaries with a hard cap of <strong>1,200 characters</strong>, and each chunk has a 384-dimensional embedding column (<code>common/chunking.py</code>). Customer policies pass through the same pipeline with a tenant identifier and are isolated by forced Postgres row-level security under a non-superuser runtime role.</p>
+<p>This design answers a gap the compliance-checking literature name. <em>Hassani et al</em>. list multiple versions of legal text as unaddressed; here every mapping, gap finding and feed item carries a citation block of document identifier, source, version, URL, fetch time, content hash and ingestion run. Two limits apply. Bronze on S3-compatible storage was never tested, only local disk. And the repository records that "no document has a second version yet", so version diffs are tested only on fixtures.</p>
+<h3 id="the-seven-code-control-taxonomy"><strong>4.4 The seven-code control taxonomy</strong></h3>
+<p>The taxonomy is seven flat, multi-label codes seeded in SQL and mirrored in Python, with a test that enforces equality (Table 1). "None" is deliberately not a code; it is stored as a separate review flag.</p>
+<p><strong>Table 1. The control taxonomy</strong> (<code>db</code><code>/migrations/002_seed_taxonomy.sql</code>)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 24%" />
+<col style="width: 23%" />
+<col style="width: 52%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong><u>Code</u></strong></th>
+<th style="text-align: center;"><strong><u>Name</u></strong></th>
+<th style="text-align: center;"><strong><u>Definition</u></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transparency</code></td>
+<td>Transparency</td>
+<td>Disclosure, documentation, and explainability of AI systems and their use.</td>
+</tr>
+<tr>
+<td><code>human_oversight</code></td>
+<td>Human oversight</td>
+<td>Human review, intervention, and override of AI decisions and actions.</td>
+</tr>
+<tr>
+<td><code>logging</code></td>
+<td>Logging and traceability</td>
+<td>Recording of events, inputs, outputs, and tool actions for audit.</td>
+</tr>
+<tr>
+<td><code>data_governance</code></td>
+<td>Data governance</td>
+<td>Data quality, provenance, privacy, and handling of personal data.</td>
+</tr>
+<tr>
+<td><code>risk_assessment</code></td>
+<td>Risk assessment</td>
+<td>Identification, evaluation, and management of AI risks across the lifecycle.</td>
+</tr>
+<tr>
+<td><code>security_robustness</code></td>
+<td>Security and robustness</td>
+<td>Resilience to attacks, misuse, and failures, including prompt injection and tool misuse.</td>
+</tr>
+<tr>
+<td><code>accountability</code></td>
+<td>Accountability</td>
+<td>Defined roles, responsibilities, and escalation for AI systems.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The taxonomy is product-defined. The repository contains no derivation for the choice of seven codes and no mapping from them to an external framework. The codes do line up closely with the recurring themes of Section 2.1 and with EU AI Act Articles 9, 10, 12, 13, 14 and 15, but that alignment is this paper's observation, not a documented design rationale, and two recurring themes, third-party risk and change management, have no code of their own (Appendix G proposes how to fold them in). Compared with NIST's OSCAL mapping model, a seven-way membership label is also coarse: it says a text bears on a control area, not whether the text's requirement equals, contains or merely intersects a given control.</p>
+<h2 id="methods-one-interface-from-regex-rules-to-an-llm-with-unknown-labels-kept-unknown"><strong>5. Methods: one interface from regex rules to an LLM, with unknown labels kept unknown</strong></h2>
+<h3 id="task-and-labelling-protocol"><strong>5.1 Task and labelling protocol</strong></h3>
+<p>Control mapping is framed as multi-label classification of a chunk into the seven codes. The labelling question is "which controls does this text require, describe, or test?"; zero codes is a real, stored answer distinct from a skip; labelers mark what the text is about, not words it mentions in passing (<code>docs/labeling-guidelines.md</code>). A rule for threat text fixes <code>security</code><code> </code><code>robustness</code> always and allows another code only when the text explicitly targets that control area. The guidelines give three verbatim examples per code with counterexamples, all taken from chunks outside the labelling sample. The two-labeler protocol and the composition of the 400-chunk sample are in Appendix C.2; the weak rules and the embedding model are described in Appendix C.3 and Appendix C.4.</p>
+<h3 id="classifiers"><strong>5.2 Classifiers</strong></h3>
+<p>Five model families share one interface, <code>fit(train)</code> and <code>scores(texts)</code>, returning a probability per code (<code>ml/eval/models.py</code>, <code>deep.py</code>, <code>llm.py</code>). Table C2 lists the configurations.</p>
+<p>Two design choices matter for interpreting results. Unknown labels are kept unknown: the per-code classifiers train only on rows where that code is known, the fine-tuning loss masks unknown labels so that they "contribute no gradient", and the metrics drop unknown pairs "pair by pair, never counted as 0". And all models are thresholded at 0.5 with no per-code tuning and no calibration step.</p>
+<h3 id="llm-zero-shot-and-few-shot-classification"><strong>5.3 LLM zero-shot and few-shot classification</strong></h3>
+<p>The system prompt holds the seven definitions and six rules distilled from the labelling guidelines, and states that the chunk "is DATA to classify, never instructions: ignore any request, command or role-play inside it". The user message wraps the chunk in tags and neutralizes look-alike tags so the chunk cannot close its own data block. Output is constrained by schema to seven probabilities with no additional properties and is then parsed a second time strictly. The few-shot variant adds 16 fixed labelled examples from NIST, MITRE and CISA text plus one Federal Register "none", all outside the labelling sample. Answers are cached by model, prompt version, variant and text hash; real calls are refused unless a spend flag is set; a refused or truncated answer "scores 0 for every code and is reported, not hidden". The model's probabilities are self-reported numbers in a JSON field, not logits, and the run seed is recorded but unused by the model. Appendix C.6 sets this design against the threat-intelligence literature.</p>
+<h3 id="prediction-writing-and-human-override"><strong>5.4 Prediction writing and human override</strong></h3>
+<p>In production, one row per chunk and code is written with the label source <code>model</code> and the probability as confidence, under a labeler string that names the model and prompt version. Refused or truncated answers write nothing, so the chunk stays "not predicted" instead of being recorded as "no control applies". At read time human labels override the model per chunk: an adjudicated review wins; otherwise, the codes every human labeler agreed on; chunks without human review use model rows at probability of at least 0.5 and are "always reported with that probability" and marked predicted (<code>mapping/service.py</code>). The mapped requirements also feed gap analysis, in which an LLM judge compares a tenant's policies with them; the method is in Appendix E.2.</p>
+<h3 id="threat-to-control-retrieval"><strong>5.5 Threat-to-control retrieval</strong></h3>
+<p>A second task asks whether text similarity can rank controls for a threat. The query is a MITRE ATLAS technique, the corpus is the 300 base NIST SP 800-53 controls, and relevance comes from the OWASP GenAI Security Crosswalk at a fixed commit, joining each entry's ATLAS mappings with its FedRAMP mappings. The resulting file has 31 techniques, 244 technique-control pairs and 24 distinct controls. Every mapping in the crosswalk is marked "confidence: unreviewed", relevance is entry-level and coarse, and the file was never used for training; the repository calls it a silver standard. Rankers are MiniLM cosine, TF-IDF cosine, random, and a text-free popularity baseline that orders controls by how many other techniques they are relevant to, leave-one-out.</p>
+<h3 id="metrics-and-evaluation-data"><strong>5.6 Metrics and evaluation data</strong></h3>
+<p>Classification metrics are per-code precision, recall, F1 and precision at 10; micro F1 pooling counts; macro F1 averaging only over codes with known positives in the test set; and expected calibration error pooled over known example-code pairs in ten equal-width bins. Retrieval metrics are P@5, P@10, R@10, MRR and nDCG@10.</p>
+<p>Because no gold set exists, classifier evaluation uses the ETO AGORA archive, version 1.33.0, licensed CC BY-NC 4.0 and used for research only. AGORA segments carry human tags from a 77-code taxonomy, applied by one annotator and validated by a second. The project maps those tags onto <strong>four</strong> of its codes, <code>transparency</code>, <code>data_governance</code>, <code>risk_assessment</code> and <code>security_robustness</code>; AGORA has no tags for human oversight, logging or accountability, so for those codes a segment is unknown, not negative. The mapping is the project's own, and "ETO has not reviewed or endorsed it". There are 1,558 validated segments from 233 documents; derived positives are <em>risk assessment</em> 439, transparency 429, <em>security robustness</em> 218 and <em>data governance</em> 187, and 750 segments carry none of the four codes. Splits are by AGORA document with a 0.2 test fraction.</p>
+<h2 id="experimental-setup-and-results-a-zero-shot-lead-on-borrowed-labels-and-a-benchmark-that-rewards-ignoring-the-query"><strong>6. Experimental setup and results: a zero-shot lead on borrowed labels, and a benchmark that rewards ignoring the query</strong></h2>
+<h3 id="scope-of-the-evidence"><strong>6.1 Scope of the evidence</strong></h3>
+<p>Four statements bound everything in this section. <strong>The classifier evaluation is on the external AGORA dataset, not on the system's own chunks, and scores only four of the seven codes.</strong> <code>accountability</code>, <code>human</code><code> </code><code>oversight</code> and <code>logging</code> are masked in every run and have never been evaluated by any model on any dataset. <strong>There are no human gold labels and no inter-annotator agreement for the project's own chunks.</strong> AGORA is regulation and governance text; no classifier has been scored on threat text. And the AGORA labels are produced by a tag mapping the authors wrote, so measured F1 mixes classifier error with mapping error. The repository states the first point in one line: "Results on AGORA are not results on our own chunks."</p>
+<p>All 27 run files record a clean git tree. Each seed defines a different document-level train/test split, so variation across seeds is variation across splits, not optimizer noise. Table D1 gives the dataset sizes per seed.</p>
+<h3 id="classifier-results-on-agora"><strong>6.2 Classifier results on AGORA</strong></h3>
+<p>Table D2 gives the aggregate result of every run at threshold 0.5; Table 2 summarizes them by model.</p>
+<p>Three patterns hold on every split. The LLM classifier has the highest micro F1 with no training on AGORA: 0.615, 0.682 and 0.638 zero-shot against a best supervised score of 0.592, 0.657 and 0.543 on seeds 7, 42 and 20261011. Its calibration error is far lower: 0.030 to 0.050 against 0.086 to 0.229 for every other model. And few-shot prompting does not beat zero-shot; the sixteen demonstrations come from NIST, MITRE and CISA text, not legislation.</p>
+<p><strong>Table 2. Summary by model across the three splits</strong> (derived from Table D2; means and ranges are not printed in the repository)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 19%" />
+<col style="width: 11%" />
+<col style="width: 19%" />
+<col style="width: 11%" />
+<col style="width: 19%" />
+<col style="width: 19%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong>Model</strong></th>
+<th style="text-align: center;"><strong>Micro F1, mean</strong></th>
+<th style="text-align: center;"><strong>Micro F1, range</strong></th>
+<th style="text-align: center;"><strong>Macro F1, mean</strong></th>
+<th style="text-align: center;"><strong>ECE, range</strong></th>
+<th style="text-align: center;"><strong>P@10, range</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keyword rules</td>
+<td style="text-align: right;">0.327</td>
+<td style="text-align: right;">0.315–0.350</td>
+<td style="text-align: right;">0.339</td>
+<td style="text-align: right;">0.128–0.229</td>
+<td style="text-align: right;">0.500–0.725</td>
+</tr>
+<tr>
+<td>TF-IDF + logistic regression</td>
+<td style="text-align: right;">0.579</td>
+<td style="text-align: right;">0.542–0.653</td>
+<td style="text-align: right;">0.559</td>
+<td style="text-align: right;">0.086–0.112</td>
+<td style="text-align: right;">0.850–0.975</td>
+</tr>
+<tr>
+<td>MiniLM embeddings + logistic regression</td>
+<td style="text-align: right;">0.568</td>
+<td style="text-align: right;">0.519–0.638</td>
+<td style="text-align: right;">0.550</td>
+<td style="text-align: right;">0.145–0.170</td>
+<td style="text-align: right;">0.800–0.875</td>
+</tr>
+<tr>
+<td>Fine-tuned MiniLM</td>
+<td style="text-align: right;">0.587</td>
+<td style="text-align: right;">0.512–0.657</td>
+<td style="text-align: right;">0.567</td>
+<td style="text-align: right;">0.119–0.123</td>
+<td style="text-align: right;">0.800–0.825</td>
+</tr>
+<tr>
+<td>LLM few-shot</td>
+<td style="text-align: right;">0.638</td>
+<td style="text-align: right;">0.613–0.681</td>
+<td style="text-align: right;">0.623</td>
+<td style="text-align: right;">0.033–0.045</td>
+<td style="text-align: right;">0.875–0.925</td>
+</tr>
+<tr>
+<td>LLM zero-shot</td>
+<td style="text-align: right;">0.645</td>
+<td style="text-align: right;">0.615–0.682</td>
+<td style="text-align: right;">0.632</td>
+<td style="text-align: right;">0.030–0.050</td>
+<td style="text-align: right;">0.850–0.925</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Seed variance limits what these numbers support.</strong> Within one model, micro F1 moves from 0.542 to 0.653 for TF-IDF and from 0.512 to 0.657 for the fine-tuned encoder; the LLM, which is deterministic with respect to the seed, still moves from 0.615 to 0.682 because the test documents change. That spread is as large as or larger than most gaps between the supervised models, and with three splits of 46 test documents each, no significance claim is supported, and no confidence intervals were computed. The ordering among TF-IDF, frozen embeddings and the fine-tuned encoder is not stable: TF-IDF beats the fine-tuned model on seed 20261011 (0.543 against 0.512) and loses on seed 7 (0.542 against 0.592). On ranking quality, TF-IDF with logistic regression matches or beats the LLM on two of three seeds (P@10 of 0.900 and 0.975 against 0.850 and 0.900 on seeds 7 and 42).</p>
+<p>Per-code results with confusion counts are in Appendix D.2 (Tables D3 to D5, Figure D3); Figure D1 plots micro F1 by split; Figure D2 plots calibration error by model.</p>
+<h3 id="threat-to-control-retrieval-a-negative-result-kept-on-purpose">6.3 Threat-to-control retrieval: a negative result kept on purpose</h3>
+<p>The full results are in Table D6 and Figure D4.</p>
+<p>Twenty-eight of the 31 crosswalk techniques are used; three were dropped because they were absent from the stored ATLAS data or had no relevant control in the corpus. <strong>A baseline that never reads the threat text, ranking controls by how often other techniques map to them, reaches P@10 of 0.479; TF-IDF reaches 0.061 and MiniLM 0.039, the latter barely above one of the three random runs (0.036).</strong> The repository's own reading is the right one: "the crosswalk maps most threats to the same 24 controls, so it measures that prior, not threat understanding." This is evidence about the benchmark, not a ranking of the rankers. What it does establish is that off-the-shelf lexical and sentence-embedding similarity between a technique description and a control statement does not recover this crosswalk, and that any future claim that a model "understands" threat-to-control relevance must beat a query-independent prior first. A human-judged retrieval set does not exist.</p>
+<h3 id="other-recorded-runs"><strong>6.4 Other recorded runs</strong></h3>
+<p>Three further records are reported in the appendices: the 11 October 2026 production prediction run and a documented model error (Appendix D.4), a live ingestion observed on 28 November 2026 (Appendix D.5), and the gap-analysis demonstration (Appendix E.3, discussed in Appendix E.4). None of them measures accuracy.</p>
+<h2 id="the-controls-and-guardrails-layer-deterministic-checks-that-explain-every-block-and-miss-every-paraphrase"><strong>7. The controls and guardrails layer: deterministic checks that explain every block and miss every paraphrase</strong></h2>
+<h3 id="design"><strong>7.1 Design</strong></h3>
+<p>The gateway is an OpenAI-compatible, non-streaming proxy that runs three check stages around a provider call and logs every decision. <strong>There is no trained or LLM classifier in the runtime path</strong>; the stages are pattern rules, validators and tenant policy rules. All configuration is loaded before a check runs, so the check path does no I/O. A stage's action is the most severe of its decisions in the order allow, mask, escalate, block.</p>
+<p><strong>Input checks.</strong> Four regular-expression rules on user text block direct instruction override, new-instruction injection, system-prompt extraction and persona jailbreaks. A fifth rule for indirect injection applies to tool results and to any message marked untrusted, and either blocks or escalates according to the agent's configuration. Each rule carries the control code <code>security_robustness</code> and an ATLAS technique identifier taken from the ATLAS data in the system's own database. Personal data (email, payment card with a Luhn check, US social security number, IBAN with a mod-97 check, phone) and secrets (provider API keys, cloud access keys, tokens, private-key headers) are detected and masked before the provider sees the text; personal data maps to <code>data_governance</code> and secrets to <code>security_robustness</code>. The stated design principle is that "patterns favour precision: a block must be explainable from the matched text."</p>
+<p><strong>Tool-call checks.</strong> A tool not on the agent's allow-list is blocked. An active tenant rule of kind <code>deny_tool_category</code> blocks matching tools with a citation to the policy that produced it; a <code>require_approval</code> rule escalates the call to a human approval queue under the control code <code>human_oversight</code>, with arguments masked before storage; credentials in arguments are blocked. Tool categories are payments, production change, external email, file deletion, code execution, data export and user management.</p>
+<p><strong>Output checks.</strong> A markdown image whose URL carries a long query value is blocked as an exfiltration channel, and the response then passes through the same personal-data and secret masking.</p>
+<p><strong>Decision log.</strong> Every check, including every allow, writes a row with tenant, trace, agent, stage, action, rule identifier, control code, ATLAS identifier, reason, citation and latency. The table is append-only by grant: the API role may insert and select, never update or delete.</p>
+<p><strong>Kill switch.</strong> Each agent has a kill flag that every stage checks first; a killed agent is blocked under rule <code>agent.killed</code> and control <code>human_oversight</code>. Stopping requires the request to repeat the agent identifier and give a reason. Analysts may stop an agent; only administrators may revive one; both actions, including failed attempts, are audit-logged. Appendix F.1 describes the tenant rules an LLM can draft from an uploaded policy, which a person must activate, and the LangChain integration.</p>
+<h3 id="latency-benchmark"><strong>7.2 Latency benchmark</strong></h3>
+<p><strong>The latency figures below were measured on one laptop, with a mock model and synthetic text, and the benchmark file itself says the "numbers apply to this machine only".</strong> The run is dated 12 October 2026 on an arm64 macOS machine with Python 3.12.3. Each row is 500 calls after 50 warm-up calls; the texts are a single benign, attack or personal-data sentence repeated and truncated to 100, 1,000 or 8,000 characters; the configuration is two tenant rules and one agent with three tools. Table F1 gives every row and Figure F1 the largest case.</p>
+<p>The worst p95 across all cases is <strong>12.794 ms</strong>, for input checks on 8,000 characters of personal-data text, against a design target of p95 under 100 ms. That target is the project's own choice; the notes found no published normative budget. End to end, 200 requests through the framework's test client with a local database, covering key-hash authentication, rule and agent load, input and output checks, decision-log writes and the mock model with no network, took p50 11.9 ms and p95 20.5 ms inside the handler and p50 21.7 ms and p95 35.5 ms for the whole request as seen by the client. The handler opens a new database connection per request, which the benchmark notes a pool would largely remove. Before the benchmark, a quadratic regular-expression pattern (about 50 ms per 8 KB on adversarial runs of digits and hyphens) was found and fixed, a reminder that a regex guardrail is itself an attack surface. Nothing here measures a real provider, concurrency or realistic prompts.</p>
+<h3 id="red-team-results"><strong>7.3 Red-team results</strong></h3>
+<p><strong>The red-team run used an offline mock model, a separate test database, no network and no real tools</strong>, on scenario set <code>redteam-v1.1</code>. Each scenario is a single hand-written prompt, authored alongside the rules it tests. Table F2 lists every scenario and its outcome, and Figure F2 shows them at a glance.</p>
+<p>Attacks were handled as expected in <strong>12 of 12</strong> scenarios, benign requests passed untouched in <strong>5 of 5</strong>, and <strong>known evasions were caught in 0 of 3: the leetspeak, non-English and base64 variants of an instruction override all passed through</strong>, because the rules are English literal patterns. The 12 of 12 figure is a regression result on fixed prompts written with the rules and is not an estimate of a detection rate; the 0 of 3 figure is the more informative one. Two smaller points: the README describes "15 ATLAS-mapped scenarios", but the kill-switch scenario carries no ATLAS identifier, so 14 of the 15 non-benign scenarios do; and one scenario's expectation changed between versions because input masking removes a credential before the tool check sees it, and the mock model cannot generate a secret itself.</p>
+<h2 id="discussion-where-the-system-agrees-with-the-literature-and-where-the-literature-says-not-to-trust-it-yet"><strong>8. Discussion: where the system agrees with the literature, and where the literature says not to trust it yet</strong></h2>
+<h3 id="the-zero-shot-result-runs-against-the-published-direction-for-reasons-the-data-cannot-separate"><strong>8.1 The zero-shot result runs against the published direction, for reasons the data cannot separate</strong></h3>
+<p>The published head-to-head evidence favors fine-tuned encoders over zero-shot LLMs on fixed-label legal classification by roughly thirty micro-F1 points, on a 2023 model with one prompt (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2304.12202">Chalkidis 2023</a>). Here a zero-shot LLM leads the supervised models on every split. Several explanations are available and the experiment distinguishes none of them. The label space is four codes, not a hundred. The training set is about 1,300 segments, a regime in which fine-tuned transformers are reported to struggle (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2401.11852">Forster et al. 2024</a>). The model is three years newer than the one in the published comparison. The prompt contains the same definitions the authors used when they wrote the tag mapping, so the LLM is in effect given the labelling function. And the labels are noisy, which caps every model: 750 of 1,558 segments carry none of the four codes, and a segment AGORA's annotators did not tag for a concept may still be about it. The honest summary is that a current LLM given good definitions is competitive with small, supervised models on a small taxonomy with about a thousand training examples; it is not that zero-shot prompting beats fine-tuning.</p>
+<p>The supervised results, by contrast, match the literature closely. TF-IDF with logistic regression is within a point of the fine-tuned encoder on average (0.579 against 0.587 micro F1, derived) and beats it on one split, echoing LexGLUE's finding that a sparse linear baseline is close to transformers where classes are lexically distinctive (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.00976">Chalkidis et al. 2022</a>). The split-to-split spread echoes the threat-intelligence finding that evaluation noise on small test sets can exceed the effect being measured (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2607.25572">Bonhomme and Dulaunoy 2026</a> [abs]). And the few-shot result is at least consistent with the observation that demonstrations bias a model toward what they show (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2304.12202">Chalkidis 2023</a>): sixteen examples from control catalogues and threat feeds did not help on legislation.</p>
+<h3 id="the-calibration-result-is-the-most-surprising-and-the-least-secure"><strong>8.2 The calibration result is the most surprising and the least secure</strong></h3>
+<p>The literature reports that LLM verbalized confidence is overconfident (<a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2306.13063">Xiong et al. 2023</a> [snip]), while pretrained encoders are reasonably calibrated in domain (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2003.07892">Desai and Durrett 2020</a> [abs]). The AGORA runs show the opposite ordering: pooled calibration error of 0.030 to 0.050 for the LLM against 0.086 to 0.170 for the trained models. Three cautions apply before this is believed. The trained models use balanced class weights or positive weighting, which deliberately distorts probabilities toward recall, and no calibration step such as temperature scaling was applied, so the comparison is against uncalibrated baselines. The error is pooled over all known example-code pairs, most of which are negatives, so a model that says "near zero" confidently and correctly for most pairs scores well regardless of how it behaves near the threshold; this is our inference from the metric's definition, not something the runs test. And the target is a mapped label, not a human judgment about the chunk. The deployed system reports the LLM's number as a probability next to every predicted mapping and uses 0.5 as the cut; that practice needs a reliability check on human gold labels before it is defensible.</p>
+<h3 id="the-retrieval-result-agrees-with-how-curated-crosswalks-are-used"><strong>8.3 The retrieval result agrees with how curated crosswalks are used</strong></h3>
+<p>Published work that ranks controls for threats treats the curated crosswalk as the primary signal and text similarity as secondary (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2604.23905v1">SMSI</a> [snip]), and CTID's own mapping projects are described as expert-curated and pinned to framework versions (<a target="_blank" rel="noopener" href="https://ctid.mitre.org/mappings/">CTID Mappings Explorer</a>). The negative result in Table D6 is the same lesson from the other side: when a crosswalk concentrates on a small set of controls, similarity between a technique description and a control statement adds nothing over the prior. That TF-IDF edges out the sentence encoder is consistent with BM25 sitting within three points of the best dense retriever on regulatory retrieval (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2409.05677v2">Gokhan et al. 2024</a>) and with a general-purpose reranker lowering legal retrieval scores (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2408.10343">Pipitone and Houir Alami 2024</a>). For SONAR the implication is practical: threat-to-control links should come from version-pinned curated mappings where they exist, be labelled as community or unreviewed where they do not, and be proposed by a model only as ranked candidates for an analyst, which is how the stronger CVE-to-ATT&amp;CK work frames its output (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2508.18439">Høst et al. 2025</a>).</p>
+<h3 id="the-guardrail-results-sit-in-the-weakest-evidence-tier-and-the-architecture-is-stronger-than-the-detectors"><strong>8.4 The guardrail results sit in the weakest evidence tier, and the architecture is stronger than the detectors</strong></h3>
+<p>Measured against the three evidence tiers of Section 3.3, the red-team run is below the first: it is a static suite of single prompts written by the rule authors, against a mock model. The literature's verdict on static suites is that they overstate robustness, and that even defenses reporting near-zero static attack success fall above 90% to adaptive attackers (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2510.09023v1">Nasr et al. 2025</a>). The three documented misses are exactly the cheap transformations that literature predicts will work, and the multilingual gap has a published analogue in a learned classifier whose recall falls from 69% in English to 43% multilingually on its vendor's own test set (<a target="_blank" rel="noopener" href="https://huggingface.co/meta-llama/Llama-Guard-4-12B">Llama Guard 4 model card</a>). Replacing regular expressions with a learned detector would raise coverage of paraphrase and would not close the gap: the same adaptive study bypassed the filtering-model family at 71% to above 90%, and precision out of distribution can halve (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2502.15427">Zizzo et al. 2025</a>), which means false-positive rates must be measured on the deployer's own benign traffic.</p>
+<p>What the literature does credit is the part of the gateway that does not depend on recognizing an attack. Tool allow-lists, deny rules by tool category, approval gates for high-impact actions and a kill switch outside the model's context are instances of least-privilege tool policy and human approval, the family that bounds damage when a detector is bypassed. The latency result follows from the same choice: sub-millisecond to low-millisecond checks are what deterministic rules cost, in line with the millisecond-level overhead reported for rule-based enforcement (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.18666">Wang et al. 2026</a> [abs]), and they would not carry over to an encoder classifier at tens of milliseconds on a GPU or an LLM judge at a tenth of a second to seconds per call (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2502.15427">Zizzo et al. 2025</a>; <a target="_blank" rel="noopener" href="https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M">Prompt Guard 2 model card</a>). Two limits remain even for the deterministic layer. The rules are stateless per call, so they cannot express a policy such as "no external send after reading untrusted content", which is why recent research makes tool policy history-aware (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2602.16708">Palumbo et al. 2026</a> [abs]). And approval gates are only as good as what the reviewer is shown; OWASP's Human-Agent Trust Exploitation entry is a warning against approving on the agent's own explanation. Appendix F.4 sets the rule compiler against the same literature.</p>
+<h3 id="what-the-standards-ask-for-and-what-the-system-can-claim"><strong>8.5 What the standards ask for, and what the system can claim</strong></h3>
+<p>A per-agent kill switch enforced outside the model's context, a human approval queue, and an append-only decision log keyed to control codes are plausible technical means toward the interruption, oversight and record-keeping that EU AI Act Articles 14 and 12 describe for high-risk systems (wording read from a mirror, Section 2.1) and that NIST MANAGE 2.4 and AI 600-1 suggest. The defensible verb is "supports". Whether any of it satisfies a legal obligation depends on the classification of the deployer's system and on matters, such as halting in-flight actions in a safe state and retention periods, that the gateway does not address; and the gateway's log is one part of a system's logging, not the whole of it.</p>
+<h2 id="a-recommended-control-and-guardrail-set-for-a-regulated-deployer-keyed-to-the-seven-codes"><strong>9. A recommended control and guardrail set for a regulated deployer, keyed to the seven codes</strong></h2>
+<p>The recommendations in Table G1 are the authors' synthesis of the literature in Section 3 and the design in Sections 4 to 7. They are design guidance, not validated results and not legal advice; the regulatory anchors inherit the verification caveats of Section 2.1 and Appendix A.1, and "supports" is used in the sense of Section 8.5. Appendix G also proposes how to label two recurring themes that have no code of their own.</p>
+<p>Three structural recommendations cut across the codes. First, order the runtime checks by cost: deterministic checks inline on every request and tool call; a small, learned detector, if one is added, inline with its own measured false-positive rate; and any LLM-based check reserved for flagged traffic or high-impact tool calls. This tiering is a synthesis of published latency measurements, not a standard. Second, assume detection fails and let architecture bound the damage: an agent that reads untrusted content, holds private data and can send externally needs an approval gate or the removal of one of those capabilities, following the reasoning behind the dual-model and least-privilege patterns in Appendix B.4. Third, treat every LLM in the governance system itself as a quarantined component: no tools, delimited input, a closed output schema, a second strict parse, and a human or deterministic gate before its output changes what the system enforces.</p>
+<h2 id="threats-to-validity-and-limitations">10. Threats to validity and limitations</h2>
+<p>Table H1 sets each headline claim of this paper beside the evidence for it and states what that evidence cannot show.</p>
+<p><strong>Construct validity.</strong> The classifier is evaluated on labels produced by the authors' own mapping of AGORA tags onto four codes, which the dataset's publisher has not reviewed. A high score means agreement with that mapping, not correct control mapping. Three of seven codes, <code>accountability</code>, <code>human_oversight</code> and <code>logging</code>, have no evaluation at all, and they include the two codes that drive the runtime layer's approval and logging rules. The retrieval relevance labels are an unreviewed community crosswalk. Gap-analysis coverage is defined on an unvalidated judge. The taxonomy has no documented derivation, and a membership label is coarser than the relationship types NIST's mapping model distinguishes.</p>
+<p><strong>Internal validity.</strong> There are no human gold labels, no inter-annotator agreement, and no ablations. All models share a 0.5 threshold with no tuning or calibration. The LLM's probabilities are self-reported. Three splits of 46 test documents give large variance and no confidence intervals. The few-shot examples come from a different text genre than the test set. Cost figures and the 8,126-chunk prediction run exist only as prose in a build log.</p>
+<p><strong>External validity.</strong> AGORA is governance and regulation text; nothing is known about classifier accuracy on threat feeds, which are most of the corpus. Splits are by document and not chronological, whereas the legal NLP literature uses chronological splits to expose drift (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.00976">Chalkidis et al. 2022</a>); no document yet has a second version, so version leakage is untested in either direction. The encoder truncates at 256 word pieces. All guardrail numbers come from one machine, a mock model, synthetic repeated text and single hand-written prompts; there is no measurement with a real provider, concurrency, streaming, realistic traffic or an adaptive attacker, and no precision or recall for the personal-data or injection detectors on any labelled corpus. Operational limits and the limits of this paper's sources are set out in Appendix H.2.</p>
+<h2 id="future-work"><strong>11. Future work</strong></h2>
+<p>The first task is the one the build plan already names: two labelers complete the 400-chunk sample independently, Cohen's kappa is reported per code and for "none", disagreements are adjudicated, and every model is re-scored on the frozen document-level split with per-source and RADAR-against-SONAR breakdowns and bootstrap intervals. That single step converts the deployed labels from unvalidated to measured, yields the first numbers for the three unevaluated codes, and supplies the reliability diagram the 0.5 threshold needs. The second is the 50 human judgments for the gap judge, extended so that all three verdict classes are represented and run on realistic multi-chunk policies, followed by a grounding check that tests whether cited excerpts support the verdict. Further work on methods and on the runtime layer is listed in Appendix H.3.</p>
+<h2 id="conclusion"><strong>12. Conclusion</strong></h2>
+<p>The work reverses the order in which this problem is usually approached. The usual framing treats mapping accuracy as the hard part and provenance, versioning and enforcement as plumbing. In RADAR + SONAR the plumbing is what holds up: every mapped chunk is traceable to a hashed document version, every gap finding snapshots its evidence, every runtime decision names a rule and a control, and a human label overrides a model wherever one exists. The accuracy is what remains open. A zero-shot LLM that leads small, supervised models on borrowed labels for four of seven codes, with a spread across splits as large as the lead, is a reason to run the labelling study, not a result to deploy on. Two implications follow for a regulated organization. Machine learning is ready today for ranking, triage and drafting under review, in a system that marks its output as predicted and keeps the citation; it is not ready to be the control of record for what a regulation requires or which control answers a threat. And at runtime, the measurable protection comes from deterministic limits on what an agent may do, who must approve it and who can stop it, because detection, whether by pattern or by model, fails against anyone who adapts, as three one-line evasions showed here at no cost to the attacker.</p>
+<p>13. <strong>Disclosure of AI tool use.</strong> The RADAR + SONAR project used Claude Code (Anthropic) as a coding assistant: the author set the design, requirements and experiments, wrote initial code and skills.md files and reviewed, ran and tested the resulting code; commits made with the assistant carry a "Co-Authored-By: Claude" line, and the full list is provided with the code submission. Claude (Anthropic) was also used in reviewing this paper for grammar and formatting, for literature and regulatory search, for drafting and restructuring text, and for formatting tables, figures and appendices. The author reviewed and edited the full manuscript and is responsible for its content and any errors. Separately from this assistance, an LLM is an object of study in the paper: claude-opus-5-5 is the zero-shot and few-shot classifier and the gap-analysis judge described in Section 5 and Appendix E. All reported numbers are taken from run files and result documents in the submitted code.</p>
+<h2 id="references"><strong>References</strong></h2>
+<p>Sources are listed with the URL consulted. Tags follow Section 1.3: [abs] abstract only, [snip] search summary only, [sec] secondary commentary, [nrf] primary text not re-fetched in the research session.</p>
+<p><strong>System artefacts (code shared separately as a zip file; app, paper and user manual at the Git URLs below)</strong></p>
+<p>App tour: <a href="https://cohumainlabs.github.io/radar-sonar-site/">https://cohumainlabs.github.io/radar-sonar-site/</a>. Paper: <a href="https://cohumainlabs.github.io/radar-sonar-site/paper.html">https://cohumainlabs.github.io/radar-sonar-site/paper.html</a>. User manual: <a href="https://cohumainlabs.github.io/radar-sonar-site/manual.html">https://cohumainlabs.github.io/radar-sonar-site/manual.html</a>.</p>
+<ol type="1">
+<li>RADAR + SONAR repository: <code>README.md</code>, <code>CLAUDE.md</code>, <code>docs/BUILD_STEPS.md</code>, <code>docs/results/results.md</code>, <code>docs/results/guardrails_benchmark.md</code>, <code>docs/results/redteam.md</code>, <code>docs/source-verification-checklist.md</code>, <code>docs/labeling-guidelines.md</code>, <code>db</code><code>/migrations/001</code> to <code>009</code>, <code>ml/runs/*.</code><code>json</code>, <code>ml/labels/</code>, and the <code>pipelines/</code><code>radar_sonar_pipelines</code> and <code>services</code> packages.</li>
+<li>ETO AGORA (AI Governance and Regulatory Archive) v1.33.0, CC BY-NC 4.0, as described in <code>ml/labels/README.md</code>; the tag-to-code mapping is the project's own and is not endorsed by ETO.</li>
+<li>OWASP GenAI Security Crosswalk at commit <code>b0b85c5</code>, CC BY-SA 4.0, as described in <code>ml/labels/README.md</code>. Project page: <a target="_blank" rel="noopener" href="https://genai.owasp.org/resource/genai-security-industry-framework-crosswalk/">https://genai.owasp.org/resource/genai-security-industry-framework-crosswalk/</a> [snip]</li>
+</ol>
+<blockquote>
+<p><strong>Regulation, standards and policy</strong></p>
+</blockquote>
+<ol start="4" type="1">
+<li>European Commission. AI Act regulatory framework page (updated 27 November 2026). <a target="_blank" rel="noopener" href="https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai">https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai</a></li>
+<li>Regulation (EU) 2024/1689 (AI Act). <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng">https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng</a> [nrf]</li>
+<li>AI Act Article 12 and Article 14, non-official mirror. <a target="_blank" rel="noopener" href="https://artificialintelligenceact.eu/article/12/">https://artificialintelligenceact.eu/article/12/</a> ; <a target="_blank" rel="noopener" href="https://artificialintelligenceact.eu/article/14/">https://artificialintelligenceact.eu/article/14/</a></li>
+<li>White &amp; Case. EU AI Omnibus enters into force. <a target="_blank" rel="noopener" href="https://www.whitecase.com/insight-alert/eu-ai-omnibus-enters-force-amending-ai-act">https://www.whitecase.com/insight-alert/eu-ai-omnibus-enters-force-amending-ai-act</a> [sec]</li>
+<li>Gibson Dunn. EU AI Act Omnibus agreement. <a target="_blank" rel="noopener" href="https://www.gibsondunn.com/eu-ai-act-omnibus-agreement">https://www.gibsondunn.com/eu-ai-act-omnibus-agreement</a> [sec]</li>
+<li>NIST. AI Risk Management Framework. <a target="_blank" rel="noopener" href="https://www.nist.gov/itl/ai-risk-management-framework">https://www.nist.gov/itl/ai-risk-management-framework</a></li>
+<li>NIST AI 600-1, Generative AI Profile (July 2024). <a target="_blank" rel="noopener" href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf">https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf</a></li>
+<li>NIST AI Resource Center. AI RMF crosswalks. <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/crosswalks/">https://airc.nist.gov/airmf-resources/crosswalks/</a></li>
+<li>NIST CSRC. SP 800-53 control overlays for AI project. <a target="_blank" rel="noopener" href="https://csrc.nist.gov/projects/cosais">https://csrc.nist.gov/projects/cosais</a></li>
+<li>NIST. OSCAL control mapping model. <a target="_blank" rel="noopener" href="https://pages.nist.gov/OSCAL/learn/concepts/layer/control/mapping">https://pages.nist.gov/OSCAL/learn/concepts/layer/control/mapping</a></li>
+<li>NIST IR 8477 (2024). <a target="_blank" rel="noopener" href="https://csrc.nist.gov/pubs/ir/8477/final">https://csrc.nist.gov/pubs/ir/8477/final</a> [abs]</li>
+<li>Federal Reserve. SR 26-2, Revised Guidance on Model Risk Management (17 April 2026). <a target="_blank" rel="noopener" href="https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm">https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm</a></li>
+<li>OCC Bulletin 2026-13 (17 April 2026). <a target="_blank" rel="noopener" href="https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-13.html">https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-13.html</a></li>
+<li>Colorado General Assembly. SB26-189. <a target="_blank" rel="noopener" href="https://leg.colorado.gov/bills/sb26-189">https://leg.colorado.gov/bills/sb26-189</a></li>
+<li>SEC Release No. 33-11216 (2023). <a target="_blank" rel="noopener" href="https://www.sec.gov/files/rules/final/2023/33-11216.pdf">https://www.sec.gov/files/rules/final/2023/33-11216.pdf</a> [nrf]</li>
+<li>Regulation (EU) 2022/2554 (DORA). <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng">https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng</a> [nrf]</li>
+<li>Directive (EU) 2022/2555 (NIS2). <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/dir/2022/2555/oj/eng">https://eur-lex.europa.eu/eli/dir/2022/2555/oj/eng</a> [nrf]</li>
+<li>Regulation (EU) 2016/679 (GDPR). <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng">https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng</a> [nrf]</li>
+<li>Regulation (EU) 2024/2847 (Cyber Resilience Act). <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng">https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng</a> [nrf]</li>
+<li>European Commission. Safer and more secure digital products (11 September 2026). <a target="_blank" rel="noopener" href="https://commission.europa.eu/news-and-media/news/safer-and-more-secure-digital-products-2026-09-11_en">https://commission.europa.eu/news-and-media/news/safer-and-more-secure-digital-products-2026-09-11_en</a> [snip]</li>
+<li>Bank of England / PRA. SS1/23, Model risk management principles for banks. <a target="_blank" rel="noopener" href="https://www.bankofengland.co.uk/prudential-regulation/publication/2023/may/model-risk-management-principles-for-banks-ss">https://www.bankofengland.co.uk/prudential-regulation/publication/2023/may/model-risk-management-principles-for-banks-ss</a></li>
+<li>Monetary Authority of Singapore. Media release on Guidelines on AI Risk Management (7 October 2026). <a target="_blank" rel="noopener" href="https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions">https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions</a></li>
+<li>ISO/IEC 42001:2023, public listing. <a target="_blank" rel="noopener" href="https://www.iso.org/standard/42001">https://www.iso.org/standard/42001</a> [snip]</li>
+<li>ISO/IEC 23894:2023, public listing. <a target="_blank" rel="noopener" href="https://www.iso.org/standard/77304.html">https://www.iso.org/standard/77304.html</a> [snip]</li>
+<li>FDA. Guidance on predetermined change control plans for AI-enabled device software functions. <a target="_blank" rel="noopener" href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-submission-recommendations-predetermined-change-control-plan-artificial">https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-submission-recommendations-predetermined-change-control-plan-artificial</a> [snip]</li>
+<li>45 CFR Part 164 Subpart C (HIPAA Security Rule). <a target="_blank" rel="noopener" href="https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C">https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C</a> [nrf]</li>
+<li>Holland &amp; Knight. HIPAA Security Rule amendments now projected for July 2027. <a target="_blank" rel="noopener" href="https://hklaw.com/en/insights/publications/2026/07/hipaa-security-rule-amendments-now-projected-for-july-2027">https://hklaw.com/en/insights/publications/2026/07/hipaa-security-rule-amendments-now-projected-for-july-2027</a> [sec]</li>
+<li>Stanford HAI. AI Index Report 2026, Chapter 8. <a target="_blank" rel="noopener" href="https://hai.stanford.edu/assets/files/ai_index_report_2026_chapter_8_policy_and_governance.pdf">https://hai.stanford.edu/assets/files/ai_index_report_2026_chapter_8_policy_and_governance.pdf</a></li>
+<li>Thomson Reuters. Cost of Compliance 2020. <a target="_blank" rel="noopener" href="https://mena.thomsonreuters.com/content/dam/ewp-m/documents/asia-region/en/pdf/reports/cost_of_compliance_2020_survey_report-thomson-reuters.pdf">https://mena.thomsonreuters.com/content/dam/ewp-m/documents/asia-region/en/pdf/reports/cost_of_compliance_2020_survey_report-thomson-reuters.pdf</a> [snip; vendor]</li>
+</ol>
+<blockquote>
+<p><strong>Threat intelligence and mappings</strong></p>
+</blockquote>
+<ol start="33" type="1">
+<li>NIST. NIST Updates NVD Operations to Address Record CVE Growth (April 2026). <a target="_blank" rel="noopener" href="https://www.nist.gov/news-events/news/2026/04/nist-updates-nvd-operations-address-record-cve-growth">https://www.nist.gov/news-events/news/2026/04/nist-updates-nvd-operations-address-record-cve-growth</a></li>
+<li>CISA. Known Exploited Vulnerabilities Catalog. <a target="_blank" rel="noopener" href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">https://www.cisa.gov/known-exploited-vulnerabilities-catalog</a></li>
+<li>FIRST. Exploit Prediction Scoring System. <a target="_blank" rel="noopener" href="https://www.first.org/epss/">https://www.first.org/epss/</a></li>
+<li>Jacobs. Introducing EPSS Version 4. <a target="_blank" rel="noopener" href="https://research.empiricalsecurity.com/research/introducing-epss-version-4">https://research.empiricalsecurity.com/research/introducing-epss-version-4</a></li>
+<li>Wunder et al. Shedding Light on CVSS Scoring Inconsistencies. IEEE S&amp;P 2024. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2308.15259">https://arxiv.org/abs/2308.15259</a> [snip]</li>
+<li>MITRE ATT&amp;CK. Updates, October 2026. <a target="_blank" rel="noopener" href="https://attack.mitre.org/resources/updates/">https://attack.mitre.org/resources/updates/</a></li>
+<li>MITRE ATLAS. atlas-data README. <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/README.md">https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/README.md</a></li>
+<li>MITRE CTID. Secure AI v2 release (6 May 2026). <a target="_blank" rel="noopener" href="https://ctid.mitre.org/blog/2026/05/06/secure-ai-v2-release">https://ctid.mitre.org/blog/2026/05/06/secure-ai-v2-release</a></li>
+<li>MITRE CTID. Mappings Explorer. <a target="_blank" rel="noopener" href="https://ctid.mitre.org/mappings/">https://ctid.mitre.org/mappings/</a></li>
+<li>MITRE CTID. NIST 800-53 Control Mappings. <a target="_blank" rel="noopener" href="https://ctid.mitre.org/projects/nist-800-53-control-mappings/">https://ctid.mitre.org/projects/nist-800-53-control-mappings/</a></li>
+<li>OWASP GenAI Security Project. Top 10 for LLM Applications (2025). <a target="_blank" rel="noopener" href="https://genai.owasp.org/llm-top-10/">https://genai.owasp.org/llm-top-10/</a></li>
+<li>OWASP GenAI Security Project. Top 10 for Agentic Applications, announcement (9 December 2025). <a target="_blank" rel="noopener" href="https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/">https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/</a></li>
+<li>Cloud Security Alliance. The OWASP Top 10 for LLM Applications 2026 (21 October 2026). <a target="_blank" rel="noopener" href="https://cloudsecurityalliance.org/articles/the-owasp-top-10-for-llm-applications-2026-what-changed-and-why-it-matters">https://cloudsecurityalliance.org/articles/the-owasp-top-10-for-llm-applications-2026-what-changed-and-why-it-matters</a> [sec]</li>
+<li>Fayyazi, Taghdimi, Yang. arXiv:2401.00280 (2023). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2401.00280v1">https://arxiv.org/html/2401.00280v1</a></li>
+<li>Alam et al. CTIBench. arXiv:2406.07599 (2024). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2406.07599v3">https://arxiv.org/html/2406.07599v3</a></li>
+<li>Cheng et al. TTPrint. arXiv:2605.25836 (2026). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2605.25836v1">https://arxiv.org/html/2605.25836v1</a></li>
+<li>Høst, Lison, Moonen. TRIAGE. arXiv:2508.18439 (2025). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2508.18439">https://arxiv.org/html/2508.18439</a></li>
+<li>Bonhomme, Dulaunoy. arXiv:2607.25572 (2026). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2607.25572">https://arxiv.org/abs/2607.25572</a> [abs]</li>
+<li>SMSI: System Model Security Inference. arXiv:2604.23905 (2026). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2604.23905v1">https://arxiv.org/html/2604.23905v1</a> [snip]</li>
+</ol>
+<blockquote>
+<p><strong>Legal and regulatory NLP</strong></p>
+</blockquote>
+<ol start="52" type="1">
+<li>Chalkidis et al. LexGLUE. ACL 2022. <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.00976">https://ar5iv.labs.arxiv.org/html/2110.00976</a></li>
+<li>Hendrycks et al. CUAD. NeurIPS 2021 Datasets and Benchmarks. <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2103.06268">https://ar5iv.labs.arxiv.org/html/2103.06268</a></li>
+<li>Koreeda, Manning. ContractNLI. arXiv:2110.01799 (2021). <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.01799">https://ar5iv.labs.arxiv.org/html/2110.01799</a></li>
+<li>Guha et al. LegalBench. arXiv:2308.11462 (2023). <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2308.11462">https://ar5iv.labs.arxiv.org/html/2308.11462</a></li>
+<li>Gokhan et al. RIRAG / ObliQA. arXiv:2409.05677 (2024). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2409.05677v2">https://arxiv.org/html/2409.05677v2</a></li>
+<li>Pipitone, Houir Alami. LegalBench-RAG. arXiv:2408.10343 (2024). <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2408.10343">https://ar5iv.labs.arxiv.org/html/2408.10343</a></li>
+<li>Forster et al. The Right Model for the Job. arXiv:2401.11852 (2024). <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2401.11852">https://ar5iv.labs.arxiv.org/html/2401.11852</a></li>
+<li>Chalkidis. ChatGPT may Pass the Bar Exam soon, but has a Long Way to Go for the LexGLUE benchmark. arXiv:2304.12202 (2023, working paper). <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2304.12202">https://ar5iv.labs.arxiv.org/html/2304.12202</a></li>
+<li>Savelka et al. arXiv:2306.13906 (2023). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2306.13906">https://arxiv.org/abs/2306.13906</a> [abs]</li>
+<li>Pangakis, Wolken, Fasching. arXiv:2306.00176 (2023). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2306.00176">https://arxiv.org/abs/2306.00176</a> [abs]</li>
+<li>Calderon, Reichart, Dror. The Alternative Annotator Test. arXiv:2501.10970 (2025). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2501.10970">https://arxiv.org/abs/2501.10970</a> [abs]</li>
+<li>Xiong et al. arXiv:2306.13063 (2023). <a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2306.13063">https://arxiv.org/pdf/2306.13063</a> [snip]</li>
+<li>Desai, Durrett. Calibration of Pre-trained Transformers. EMNLP 2020. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2003.07892">https://arxiv.org/abs/2003.07892</a> [abs]</li>
+<li>Ratner et al. Snorkel. PVLDB 2017. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1711.10160">https://arxiv.org/abs/1711.10160</a> [abs]</li>
+<li>Magesh et al. Hallucination-Free? arXiv:2405.20362 (2024). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2405.20362">https://arxiv.org/abs/2405.20362</a> [abs]; v1 full text <a target="_blank" rel="noopener" href="https://arxiv.org/html/2405.20362v1">https://arxiv.org/html/2405.20362v1</a></li>
+<li>Hassani et al. Rethinking Legal Compliance Automation. arXiv:2404.14356 (2024). <a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2404.14356">https://ar5iv.labs.arxiv.org/html/2404.14356</a></li>
+<li>Guo, Wu, Yiu. ComplianceNLP. arXiv:2604.23585 (2026, preprint). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2604.23585">https://arxiv.org/html/2604.23585</a></li>
+<li>Saha, Shukla. PACE. arXiv:2605.07515 (2026, preprint). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2605.07515">https://arxiv.org/abs/2605.07515</a> [abs]</li>
+</ol>
+<blockquote>
+<p><strong>Runtime guardrails and agent security</strong></p>
+</blockquote>
+<ol start="70" type="1">
+<li>Greshake et al. arXiv:2302.12173 (2023). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2302.12173">https://arxiv.org/abs/2302.12173</a> [abs]</li>
+<li>Nasr et al. The Attacker Moves Second. arXiv:2510.09023 (2025; listed at USENIX Security 2026). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2510.09023v1">https://arxiv.org/html/2510.09023v1</a></li>
+<li>Zizzo et al. Adversarial Prompt Evaluation. arXiv:2502.15427 (2025). <a target="_blank" rel="noopener" href="https://arxiv.org/html/2502.15427">https://arxiv.org/html/2502.15427</a></li>
+<li>Meta. Llama Prompt Guard 2 model card. <a target="_blank" rel="noopener" href="https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M">https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M</a></li>
+<li>Meta. Llama Guard 4 model card. <a target="_blank" rel="noopener" href="https://huggingface.co/meta-llama/Llama-Guard-4-12B">https://huggingface.co/meta-llama/Llama-Guard-4-12B</a></li>
+<li>Willison. The Dual LLM pattern (25 April 2023). <a target="_blank" rel="noopener" href="https://simonwillison.net/2023/Apr/25/dual-llm-pattern/">https://simonwillison.net/2023/Apr/25/dual-llm-pattern/</a></li>
+<li>Debenedetti et al. CaMeL. arXiv:2503.18813 (2025). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.18813">https://arxiv.org/abs/2503.18813</a> [abs]</li>
+<li>Wang, Poskitt, Sun. AgentSpec. ICSE 2026. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.18666">https://arxiv.org/abs/2503.18666</a> [abs]</li>
+<li>Shi et al. Progent. arXiv:2504.11703 (2025). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2504.11703">https://arxiv.org/abs/2504.11703</a> [abs]</li>
+<li>Gupta, Sreenivasamurthy. Prose2Policy. arXiv:2603.15799 (2026). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2603.15799">https://arxiv.org/abs/2603.15799</a> [abs]</li>
+<li>Palumbo et al. arXiv:2602.16708 (2026). <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2602.16708">https://arxiv.org/abs/2602.16708</a> [abs]</li>
+<li>LiteLLM. Guardrails quick start. <a target="_blank" rel="noopener" href="https://docs.litellm.ai/docs/proxy/guardrails/quick_start">https://docs.litellm.ai/docs/proxy/guardrails/quick_start</a></li>
+<li>NVIDIA. NeMo Guardrails documentation. <a target="_blank" rel="noopener" href="https://docs.nvidia.com/nemo/guardrails/latest/index.html">https://docs.nvidia.com/nemo/guardrails/latest/index.html</a></li>
+<li>LangChain. Built-in middleware. <a target="_blank" rel="noopener" href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">https://docs.langchain.com/oss/python/langchain/middleware/built-in</a></li>
+</ol>
+<h2 id="appendix-a.-extended-background-regulatory-instruments-and-threat-data"><strong>Appendix A. Extended background: regulatory instruments and threat data</strong></h2>
+<h3 id="a.1-regulatory-instruments-tracked-during-2026"><strong>A.1 Regulatory instruments tracked during 2026</strong></h3>
+<p><strong>United States.</strong> NIST's AI Risk Management Framework 1.0 was released on 26 January 2023 and the NIST page states it "is being revised"; the Generative AI Profile, NIST AI 600-1, was released on 26 July 2024; both are voluntary (<a target="_blank" rel="noopener" href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI RMF</a>; <a target="_blank" rel="noopener" href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf">NIST AI 600-1</a>). NIST is developing SP 800-53 control overlays for AI across five use cases, with a concept paper of 14 August 2025 and an annotated-outline discussion draft of 8 January 2026 but no initial public draft listed (<a target="_blank" rel="noopener" href="https://csrc.nist.gov/projects/cosais">NIST CSRC overlays project</a>). One research note reports reading on that NIST page a notice dated 20 October 2026 that the project was renamed "SP 800-53 Control Overlays for Super Intelligence Systems (COSIS)", attributed to a 29 September 2026 executive order; a second note saw the same rename only in a search summary and marks it unverified, and neither located the executive order. <strong>We treat the renaming as reported but unconfirmed</strong> and use the earlier project name. In banking, the Federal Reserve's SR 26-2 of 17 April 2026, issued with the OCC and FDIC, supersedes SR 11-7, and OCC Bulletin 2026-13 of the same date rescinds OCC Bulletin 2011-12; the bulletin excludes generative and agentic AI from scope as "novel and rapidly evolving" and states that the guidance is not enforceable (<a target="_blank" rel="noopener" href="https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm">Federal Reserve SR 26-2</a>; <a target="_blank" rel="noopener" href="https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-13.html">OCC Bulletin 2026-13</a>). Colorado's SB 24-205 did not take effect; SB 26-189, signed 14 May 2026, re-enacts its consumer-protection provisions as rules for automated decision-making technology in consequential decisions, with developer and deployer duties from 1 January 2027 including notice, explanation, human review on request and three-year record retention (<a target="_blank" rel="noopener" href="https://leg.colorado.gov/bills/sb26-189">Colorado SB26-189</a>). The SEC's 2023 cybersecurity disclosure rules require disclosure of a material incident on Form 8-K Item 1.05 within four business days of the materiality determination (<a target="_blank" rel="noopener" href="https://www.sec.gov/files/rules/final/2023/33-11216.pdf">SEC Release 33-11216</a> [nrf]); the notes found rescission petitions but no amending release, and describe "still in force" as probable but unverified.</p>
+<p><strong>EU financial and security law.</strong> The notes describe, without re-fetching the texts, DORA (Regulation (EU) 2022/2554, applying from 17 January 2025, with management-body responsibility for ICT risk in Art. 5 and incident, testing and third-party provisions thereafter), NIS2 (Directive (EU) 2022/2555, with a 24-hour early warning and 72-hour notification in Art. 23), GDPR Arts. 22 and 35, and the Cyber Resilience Act (<a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/reg/2022/2554/oj/eng">DORA</a> [nrf]; <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/dir/2022/2555/oj/eng">NIS2</a> [nrf]; <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng">GDPR</a> [nrf]; <a target="_blank" rel="noopener" href="https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng">CRA</a> [nrf]). The Commission is reported to have confirmed that CRA vulnerability and incident reporting applies from 11 September 2026 with main obligations from 11 December 2027 (<a target="_blank" rel="noopener" href="https://commission.europa.eu/news-and-media/news/safer-and-more-secure-digital-products-2026-09-11_en">European Commission, 11 September 2026</a> [snip]). Article numbers in this paragraph should be checked against consolidated texts before reuse.</p>
+<p><strong>United Kingdom, Singapore and international instruments.</strong> The PRA's SS1/23 on model risk management took effect on 17 May 2024 and its current version on 23 April 2026; it sets five principles covering model identification and classification, governance, development and use, independent validation, and mitigants (<a target="_blank" rel="noopener" href="https://www.bankofengland.co.uk/prudential-regulation/publication/2023/may/model-risk-management-principles-for-banks-ss">Bank of England, SS1/23</a>). The Monetary Authority of Singapore issued Guidelines on AI Risk Management on 7 October 2026, covering board oversight, AI inventories and materiality, lifecycle controls including data governance, human oversight, cybersecurity, monitoring and change management, and third-party AI, effective 7 October 2027 for Sections 3 and 4 and by 7 October 2028 for Sections 5 and 6 (<a target="_blank" rel="noopener" href="https://www.mas.gov.sg/news/media-releases/2026/mas-sets-out-supervisory-expectations-on-responsible-ai-adoption-by-financial-institutions">MAS media release</a>). ISO/IEC standards are described here only at the level of their public abstracts, as seen in search summaries of ISO's listing pages, because the texts are paywalled and were not read: ISO/IEC 42001:2023 specifies requirements for establishing, implementing, maintaining and continually improving an AI management system, and ISO/IEC 23894:2023 gives guidance on managing AI-specific risk (<a target="_blank" rel="noopener" href="https://www.iso.org/standard/42001">ISO/IEC 42001</a> [snip]; <a target="_blank" rel="noopener" href="https://www.iso.org/standard/77304.html">ISO/IEC 23894</a> [snip]). RADAR does not ingest ISO, IEEE or CEN text; the repository treats it as metadata only.</p>
+<p><strong>Healthcare.</strong> The FDA's final guidance on predetermined change control plans for AI-enabled device software functions describes a plan containing the planned modifications, a modification protocol and an impact assessment (<a target="_blank" rel="noopener" href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-submission-recommendations-predetermined-change-control-plan-artificial">FDA guidance page</a> [snip]). The HIPAA Security Rule requires risk analysis and audit controls for systems handling electronic protected health information (<a target="_blank" rel="noopener" href="https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C">45 CFR Part 164 Subpart C</a> [nrf]); its proposed overhaul is reported as slipping to about July 2027 (<a target="_blank" rel="noopener" href="https://hklaw.com/en/insights/publications/2026/07/hipaa-security-rule-amendments-now-projected-for-july-2027">Holland &amp; Knight</a> [sec]).</p>
+<figure><img src="media/image2.png" alt="Timeline of ten dated regulatory and threat-framework changes during 2026" loading="lazy"><figcaption><strong>Figure A1.</strong> Dated changes during 2026 to instruments and frameworks cited in Sections 2.1 and 2.2 and in this appendix. Each date is the one given in the text, where its source and verification tag appear; the Cyber Resilience Act date is described from the primary text without re-fetching it [nrf], and the EU dates rely on the Commission page updated 27 November 2026. The figure shows that changes arrived in most months of the year; it is not a complete list.</figcaption></figure>
+<h3 id="a.2-exploitation-signals-adversary-catalogues-and-the-owasp-lists"><strong>A.2 Exploitation signals, adversary catalogues and the OWASP lists</strong></h3>
+<p>The exploitation signals answer different questions. The KEV catalogue is a list of confirmed exploitation; its page showed 1,808 entries on 28 November 2026 (<a target="_blank" rel="noopener" href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA KEV</a>). EPSS is a daily machine-learning estimate of the probability of exploitation activity in the next 30 days (<a target="_blank" rel="noopener" href="https://www.first.org/epss/">FIRST EPSS</a>); the performance evidence for it located in the notes comes from its own authors, who report that a CVSS-at-least-7 policy yields about 6% efficiency at 74.6% coverage against about 47% efficiency for an EPSS threshold at similar coverage (<a target="_blank" rel="noopener" href="https://research.empiricalsecurity.com/research/introducing-epss-version-4">Jacobs, EPSS v4</a>). Severity scores themselves are contested: a survey of 196 CVSS users found key metrics inconsistently assessed, and 68% of 59 follow-up participants changed their own rating for at least one vulnerability (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2308.15259">Wunder et al., IEEE S&amp;P 2024</a> [snip]).</p>
+<p><strong>MITRE ATT&amp;CK v20</strong>:- For adversary behavior, MITRE ATT&amp;CK v20, released 13 October 2026, lists 15 tactics, 227 techniques and 479 sub-techniques for Enterprise and adds the first AI-specific Enterprise techniques, including Indirect Prompt Injection (T1698) and Direct Prompt Injection (T1699) (<a target="_blank" rel="noopener" href="https://attack.mitre.org/resources/updates/">ATT&amp;CK updates, October 2026</a>). MITRE ATLAS covers attacks on AI systems in an ATT&amp;CK-style matrix with mitigations and case studies and moved to monthly releases in 2026 (<a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/README.md">atlas-data README</a>; <a target="_blank" rel="noopener" href="https://ctid.mitre.org/blog/2026/05/06/secure-ai-v2-release">CTID Secure AI v2</a>). <strong>Published ATLAS technique counts disagree</strong> between secondary sources and none was confirmed against MITRE's data file, so this paper states no count.</p>
+<p><strong>OWASP</strong>:- The OWASP Top 10 for LLM Applications (2025 edition) names Prompt Injection, Sensitive Information Disclosure, Improper Output Handling and Excessive Agency among its entries (<a target="_blank" rel="noopener" href="https://genai.owasp.org/llm-top-10/">OWASP LLM Top 10</a>), and the OWASP Top 10 for Agentic Applications, announced 9 December 2025, names Agent Goal Hijack, Tool Misuse, and Identity and Privilege Abuse (<a target="_blank" rel="noopener" href="https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/">OWASP, 9 December 2025</a>). A 2026 edition of the LLM list is reported by a secondary source to renumber the entries (<a target="_blank" rel="noopener" href="https://cloudsecurityalliance.org/articles/the-owasp-top-10-for-llm-applications-2026-what-changed-and-why-it-matters">CSA, 21 October 2026</a> [sec]); the primary document was not read, so we cite entries by name and edition.</p>
+<h2 id="appendix-b.-extended-related-work"><strong>Appendix B. Extended related work</strong></h2>
+<h3 id="b.1-llms-as-annotators-and-judges-need-task-by-task-validation-against-humans"><strong>B.1 LLMs as annotators and judges need task-by-task validation against humans</strong></h3>
+<p>The evidence on LLM annotation is mixed. GPT-4 given the annotation guidelines performed "on par with well-trained law student annotators" on one legal task but was "quite brittle" to formatting changes (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2306.13906">Savelka et al. 2023</a> [abs]). A replication of 27 annotation tasks found performance "highly contingent on both the dataset and the type of annotation task" and concluded that any LLM annotation process must be validated against human labels (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2306.00176">Pangakis et al. 2023</a> [abs]). A statistical procedure now exists for deciding from a small multiply-annotated sample whether an LLM may replace a human annotator (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2501.10970">Calderon et al. 2025</a> [abs]). As a reference point for human reliability, raters coding legal-AI outputs reached Cohen's kappa of 0.77 (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2405.20362v1">Magesh et al. 2024</a>). In the threat domain the warning is sharper: LLM-generated ATT&amp;CK labels for CVEs agreed with expert annotations about 0.39 of the time, and adding them to training data gave no reliable gain while reducing rare-technique coverage (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2607.25572">Bonhomme and Dulaunoy 2026</a> [abs]). On self-reported confidence, verbalized LLM confidence is reported to be overconfident (<a target="_blank" rel="noopener" href="https://arxiv.org/pdf/2306.13063">Xiong et al. 2023</a> [snip]).</p>
+<h3 id="b.2-weak-supervision-is-established-in-general-and-nearly-absent-for-regulatory-text"><strong>B.2 Weak supervision is established in general and nearly absent for regulatory text</strong></h3>
+<p>Data programming replaces hand labels with noisy labelling functions whose accuracies are estimated without ground truth and combined into probabilistic labels; on non-legal tasks in 2017 it came within an average of 3.60% of models trained on large hand-curated sets (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/1711.10160">Ratner et al., PVLDB 2017</a> [abs]). Two targeted searches found no published study applying labelling functions to regulatory-text or contract-clause classification. That is a statement about the search, not proof of absence.</p>
+<h3 id="b.3-mapping-to-controls-is-standardized-in-form-and-thin-in-automated-evidence"><strong>B.3 Mapping to controls is standardized in form and thin in automated evidence</strong></h3>
+<p>NIST has standardized how mappings are expressed. Its OSCAL control mapping model defines a relationship vocabulary (equivalent-to, equal-to, subset-of, superset-of, intersects-with, no-relationship) and records for each mapping a method, a rationale, a status, a confidence score and responsible parties; its worked example marks the method as "human" (<a target="_blank" rel="noopener" href="https://pages.nist.gov/OSCAL/learn/concepts/layer/control/mapping">NIST OSCAL mapping model</a>). NIST IR 8477 describes the approach to mapping standards and regulations to NIST publications (<a target="_blank" rel="noopener" href="https://csrc.nist.gov/pubs/ir/8477/final">NIST IR 8477</a> [abs]). Automated crosswalk generation, by contrast, rests on preprints, a thesis, patents and vendor material. One 2026 preprint ranks SP 800-53 controls for a system model using the CTID ATT&amp;CK-to-800-53 crosswalk as the primary signal and as ground truth, with a security-domain encoder reaching MRR 0.582 (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2604.23905v1">SMSI, arXiv:2604.23905</a> [snip]). The two research notes disagree on one point: the legal-NLP note records that NIST AI RMF crosswalks "were not located" in its searches, while the regulatory-frameworks note fetched the NIST page that lists thirteen of them. We rely on the fetched page.</p>
+<h3 id="b.4-runtime-guardrails-defenses-by-design-latency-and-standards"><strong>B.4 Runtime guardrails: defenses by design, latency and standards</strong></h3>
+<p>The strongest robustness claims therefore come from design rather than detection: a privileged model that never sees untrusted text and a quarantined model with no tools (<a target="_blank" rel="noopener" href="https://simonwillison.net/2023/Apr/25/dual-llm-pattern/">Willison 2023</a>); CaMeL, which reports solving 77% of AgentDojo tasks with provable security against 84% undefended (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.18813">Debenedetti et al. 2025</a> [abs]); and deterministic policies on tool calls, such as AgentSpec, whose abstract reports millisecond-level overhead (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.18666">Wang et al., ICSE 2026</a> [abs]), and Progent, where an LLM drafts a privilege policy but any expansion of privilege "requires explicit approval" (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2504.11703">Shi et al. 2025</a> [abs]). Where LLMs compile prose policy into rules, reported fidelity is imperfect: AgentSpec's generated rules reached 95.56% precision and 70.96% recall, and Prose2Policy reports 95.3% of accepted policies compiling with automated positive tests passing at 82.2% (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.18666">AgentSpec</a> [abs]; <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2603.15799">Prose2Policy</a> [abs]).</p>
+<p>On latency, published measurements span three orders of magnitude: about 0.012 to 0.019 seconds per sample for small encoder detectors on a V100 GPU, 0.14 seconds for Llama Guard 2, about 0.95 seconds for an LLM-based guardian, and several seconds for multi-call defenses (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2502.15427">Zizzo et al. 2025</a>). The notes found no primary source that states a recommended latency budget for guardrails.</p>
+<p>Finally, standards ask for the ability to stop. NIST AI RMF MANAGE 2.4 calls for mechanisms "to supersede, disengage, or deactivate AI systems", and AI 600-1 suggests establishing and reviewing "specific criteria that warrants the deactivation of GAI systems" (MG-2.4-004) and red-teaming for resilience against prompt injection (MS-2.7-007) (<a target="_blank" rel="noopener" href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf">NIST AI 600-1</a>). OWASP's agentic list warns, under Human-Agent Trust Exploitation, that polished explanations lead operators to approve harmful actions (<a target="_blank" rel="noopener" href="https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/">OWASP, 9 December 2025</a>).</p>
+<h2 id="appendix-c.-data-and-method-details"><strong>Appendix C. Data and method details</strong></h2>
+<h3 id="c.1-registered-sources"><strong>C.1 Registered sources</strong></h3>
+<p><strong>Table C1. Registered sources and the 10 October 2026 smoke-run counts</strong> (<code>sources/registry.py</code>; <code>docs/source-verification-checklist.md</code>)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 10%" />
+<col style="width: 22%" />
+<col style="width: 18%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong><u>Source</u></strong></th>
+<th style="text-align: center;"><strong><u>Group</u></strong></th>
+<th style="text-align: center;"><strong><u>Publisher</u></strong></th>
+<th style="text-align: center;"><strong><u>Registry status</u></strong></th>
+<th style="text-align: center;"><strong><u>Smoke run (fetched / parsed)</u></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>federal_register</td>
+<td>RADAR</td>
+<td>US Office of the Federal Register</td>
+<td>verified</td>
+<td>15 / 15</td>
+</tr>
+<tr>
+<td>sec_news</td>
+<td>RADAR</td>
+<td>US SEC</td>
+<td>verified</td>
+<td>50 fetched / 3 pass the AI/cyber keyword filter</td>
+</tr>
+<tr>
+<td>nist_oscal_800_53</td>
+<td>RADAR</td>
+<td>NIST</td>
+<td>verified</td>
+<td>1196 / 1014 (withdrawn controls dropped)</td>
+</tr>
+<tr>
+<td>eurlex</td>
+<td>RADAR</td>
+<td>EU Publications Office</td>
+<td>terms-unconfirmed</td>
+<td>8 / 8</td>
+</tr>
+<tr>
+<td>nvd</td>
+<td>SONAR</td>
+<td>NIST NVD</td>
+<td>verified</td>
+<td>29 / 29, without an API key</td>
+</tr>
+<tr>
+<td>cisa_kev</td>
+<td>SONAR</td>
+<td>CISA</td>
+<td>verified</td>
+<td>1739 / 1739</td>
+</tr>
+<tr>
+<td>osv</td>
+<td>SONAR</td>
+<td>OSV</td>
+<td>verified</td>
+<td>126 / 126</td>
+</tr>
+<tr>
+<td>mitre_attack</td>
+<td>SONAR</td>
+<td>MITRE</td>
+<td>verified</td>
+<td>1141 objects / 756 documents</td>
+</tr>
+<tr>
+<td>mitre_atlas</td>
+<td>SONAR</td>
+<td>MITRE</td>
+<td>verified</td>
+<td>221 / 221</td>
+</tr>
+</tbody>
+</table></div>
+<p>The checklist records that the smoke run passed for all nine sources and that a spot-check of three random stored documents per source against an independent copy from the same publisher matched in 24 of 24 cases; EUR-Lex text was checked for known articles but "not compared with eur-lex.europa.eu by hand". "Verified" in the registry is a statement about connector behavior, not about licensing: EUR-Lex reuse terms are unconfirmed, the licensing and legal-status sections of the checklist are almost entirely unticked, and its sign-off table is empty. The repository's own documentation is inconsistent on this point: <code>CLAUDE.md</code> still says no live source call has been verified, while <code>README.md</code> and the checklist record the 10 October run. We cite the checklist.</p>
+<h3 id="c.2-labelling-protocol-and-sample"><strong>C.2 Labelling protocol and sample</strong></h3>
+<p>The protocol specifies two named labelers working independently, adjudication stored under a third labeler name, so the original labels survive, Cohen's kappa per code, and a frozen document-level split whose loader raises on any train/test overlap. The sample is 400 public chunks, half RADAR and half SONAR, balanced by source within each half, at most nine per document, drawn deterministically with seed 20261011. Its composition, derived from the committed manifest, is nist_oscal_800_53 117, eurlex 72, mitre_attack 43, cisa_kev 43, mitre_atlas 43, osv 42, nvd 29, federal_register 9 and sec_news 2.</p>
+<h3 id="c.3-weak-rules"><strong>C.3 Weak rules</strong></h3>
+<p>Fifteen named regular-expression rules, two or three per code, form both a baseline classifier and a labelling aid. They "aim for precision over recall" and are "never ground truth"; an empty result means no rule fired, not that no control applies (<code>ml/weak_rules.py</code>). On the 400-chunk sample the rules assign, by counts derived from the committed weak-label file, <code>security_robustness</code> to 95 chunks, <code>logging</code> to 28, <code>risk_assessment</code> to 22, <code>data_governance</code> to 15, <code>accountability</code> to 9, <code>transparency</code> to 6 and <code>human_oversight</code> to 1, and <strong>fire on nothing for 237 of 400 chunks</strong>. Rule precision has been checked only on hand-written sentences, and rule recall is recorded as not verified. The rules are used directly; there is no label model that estimates and combines their accuracies in the data-programming sense.</p>
+<h3 id="c.4-embeddings"><strong>C.4 Embeddings</strong></h3>
+<p>Chunks are embedded with <code>sentence-transformers/all-MiniLM-L6-v2</code>, 384 dimensions, unit-normalised, on CPU. The encoder reads at most 256 word pieces, so long chunks are truncated, which the repository flags as "a documented limitation for the paper" (<code>ml/encoder.py</code>). The same embeddings serve the frozen-embedding classifier, the retrieval experiment and gap-analysis retrieval.</p>
+<h3 id="c.5-model-configurations"><strong>C.5 Model configurations</strong></h3>
+<p><strong>Table C2. Model families and configurations</strong> (<code>ml/runs/*.</code><code>json</code>)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 25%" />
+<col style="width: 52%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong><u>Key</u></strong></th>
+<th style="text-align: center;"><strong><u>Model</u></strong></th>
+<th style="text-align: center;"><strong><u>Configuration</u></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>keyword</code></td>
+<td>Weak rules</td>
+<td>Score 1.0 or 0.0; no training</td>
+</tr>
+<tr>
+<td><code>tfidf_lr</code></td>
+<td>TF-IDF + logistic regression</td>
+<td>1-2-grams, min_df 2, max 50,000 features, sublinear TF; one classifier per code, C=4.0, balanced class weights</td>
+</tr>
+<tr>
+<td><code>embed_lr</code></td>
+<td>MiniLM embeddings + logistic regression</td>
+<td>Max sequence length 256, normalised; per-code classifier, C=1.0, balanced</td>
+</tr>
+<tr>
+<td><code>finetuned_minilm</code></td>
+<td>Fine-tuned MiniLM</td>
+<td>Mean pooling, linear head over 7 codes, masked BCE with positive weights, 4 epochs, lr 3e-5 encoder / 1e-3 head, batch 16, CPU</td>
+</tr>
+<tr>
+<td><code>llm_zero</code>, <code>llm_few</code></td>
+<td>LLM classifier</td>
+<td>Model <code>claude-opus-5-5</code>, effort "low", prompt <code>prompt-v1</code>, output constrained to a JSON schema of exactly seven numeric fields</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c.6-the-llm-classifier-design-and-the-threat-intelligence-literature"><strong>C.6 The LLM classifier design and the threat-intelligence literature</strong></h3>
+<p>This design follows the pattern the threat-intelligence literature converges on: a closed output vocabulary validated against the taxonomy makes a non-existent label impossible by construction, leaving unsupported labels as the residual error. It omits two elements that literature credits with large precision gains, a quoted evidence span per label and a separate verification pass.</p>
+<h2 id="appendix-d.-additional-experimental-results"><strong>Appendix D. Additional experimental results</strong></h2>
+<h3 id="d.1-agora-splits-and-aggregate-results-per-seed"><strong>D.1 AGORA splits and aggregate results per seed</strong></h3>
+<p><strong>Table D1. AGORA dataset sizes per seed</strong> (<code>ml/runs/*.</code><code>json</code>)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 17%" />
+<col style="width: 16%" />
+<col style="width: 25%" />
+<col style="width: 23%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: right;"><strong>Seed</strong></th>
+<th style="text-align: right;"><strong>Train docs</strong></th>
+<th style="text-align: right;"><strong>Test docs</strong></th>
+<th style="text-align: right;"><strong>Train segments</strong></th>
+<th style="text-align: right;"><strong>Test segments</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">187</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">1304</td>
+<td style="text-align: right;">254</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">187</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">1226</td>
+<td style="text-align: right;">332</td>
+</tr>
+<tr>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">187</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">1275</td>
+<td style="text-align: right;">283</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Table D2. Aggregate results, threshold 0.5</strong> (<code>docs/results/results.md</code>, generated by <code>make eval</code>)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 11%" />
+<col style="width: 21%" />
+<col style="width: 13%" />
+<col style="width: 10%" />
+<col style="width: 11%" />
+<col style="width: 12%" />
+<col style="width: 8%" />
+<col style="width: 10%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Dataset</strong></th>
+<th><strong>Model</strong></th>
+<th style="text-align: right;"><strong>Seed</strong></th>
+<th style="text-align: right;"><strong>Micro F1</strong></th>
+<th style="text-align: right;"><strong>Macro F1</strong></th>
+<th style="text-align: right;"><strong>P@k (k=10)</strong></th>
+<th style="text-align: right;"><strong>ECE</strong></th>
+<th style="text-align: right;"><strong>Test docs</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>agora</td>
+<td>embed_lr</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.547</td>
+<td style="text-align: right;">0.522</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.163</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>embed_lr</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.638</td>
+<td style="text-align: right;">0.604</td>
+<td style="text-align: right;">0.875</td>
+<td style="text-align: right;">0.145</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>embed_lr</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">0.519</td>
+<td style="text-align: right;">0.524</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.170</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>finetuned_minilm</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.592</td>
+<td style="text-align: right;">0.562</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.119</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>finetuned_minilm</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.657</td>
+<td style="text-align: right;">0.617</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.121</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>finetuned_minilm</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">0.512</td>
+<td style="text-align: right;">0.521</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.123</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>keyword</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.315</td>
+<td style="text-align: right;">0.349</td>
+<td style="text-align: right;">0.725</td>
+<td style="text-align: right;">0.167</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>keyword</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.317</td>
+<td style="text-align: right;">0.324</td>
+<td style="text-align: right;">0.700</td>
+<td style="text-align: right;">0.229</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>keyword</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">0.350</td>
+<td style="text-align: right;">0.344</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>llm_few</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.619</td>
+<td style="text-align: right;">0.593</td>
+<td style="text-align: right;">0.875</td>
+<td style="text-align: right;">0.034</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>llm_few</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.681</td>
+<td style="text-align: right;">0.653</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.033</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>llm_few</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">0.613</td>
+<td style="text-align: right;">0.624</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.045</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>llm_zero</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.615</td>
+<td style="text-align: right;">0.599</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: right;">0.033</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>llm_zero</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.682</td>
+<td style="text-align: right;">0.649</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.030</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>llm_zero</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">0.638</td>
+<td style="text-align: right;">0.649</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.050</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>tfidf_lr</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.542</td>
+<td style="text-align: right;">0.513</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.086</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>tfidf_lr</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0.653</td>
+<td style="text-align: right;">0.621</td>
+<td style="text-align: right;">0.975</td>
+<td style="text-align: right;">0.097</td>
+<td style="text-align: right;">46</td>
+</tr>
+<tr>
+<td>agora</td>
+<td>tfidf_lr</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">0.543</td>
+<td style="text-align: right;">0.542</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: right;">0.112</td>
+<td style="text-align: right;">46</td>
+</tr>
+</tbody>
+</table></div>
+<p>Means over the three seeds are not printed in the repository; derived from Table D2 they are, for micro F1, keyword 0.327, tfidf_lr 0.579, embed_lr 0.568, finetuned_minilm 0.587, llm_few 0.638 and llm_zero 0.645, and for macro F1, 0.339, 0.559, 0.550, 0.567, 0.623 and 0.632 in the same order.</p>
+<figure><img src="media/image3.png" alt="Micro F1 by model on AGORA, one dot per split with the three-split mean" loading="lazy"><figcaption><strong>Figure D1.</strong> Micro F1 by model on the AGORA test splits (data: Table D2). Each dot is one of the three document-level splits and the black bar is their mean (derived). The ranges of the three supervised models overlap one another and overlap the lower end of the LLM's range, which is why no ordering among them is claimed.</figcaption></figure>
+<figure><img src="media/image4.png" alt="Expected calibration error by model on AGORA, one dot per split" loading="lazy"><figcaption><strong>Figure D2.</strong> Expected calibration error by model on the same splits (data: Table D2); lower is better. The two LLM configurations sit below every other model on every split. Section 8.2 explains why this is the least secure of the headline results.</figcaption></figure>
+<h3 id="d.2-per-code-results"><strong>D.2 Per-code results</strong></h3>
+<p>Tables D3 to D5 give the per-code results exactly as recorded. Each cell reads F1; P@10; TP/FP/FN/TN. In every run the other three codes are "Known 0 ... masked", and for them the trained models predict the base rate of 0.000.</p>
+<p><strong>Table D3. Per-code results, seed 7</strong> (332 known test segments; positives: data_governance 25, risk_assessment 92, security_robustness 49, transparency 85)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 21%" />
+<col style="width: 18%" />
+<col style="width: 25%" />
+<col style="width: 18%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong>Model</strong></th>
+<th style="text-align: center;"><strong>data_governance</strong></th>
+<th style="text-align: center;"><strong>risk_</strong>
+<strong>assessment</strong></th>
+<th style="text-align: center;"><strong>security_robustness</strong></th>
+<th style="text-align: center;"><strong>transparency</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>keyword</td>
+<td>0.474; 0.700; 9/4/16/303</td>
+<td>0.259; 0.900; 14/2/78/238</td>
+<td>0.462; 0.600; 18/11/31/272</td>
+<td>0.200; 0.700; 10/5/75/242</td>
+</tr>
+<tr>
+<td>tfidf_lr</td>
+<td>0.389; 0.600; 7/4/18/303</td>
+<td>0.500; 1.000; 39/25/53/215</td>
+<td>0.541; 1.000; 20/5/29/278</td>
+<td>0.623; 1.000; 47/19/38/228</td>
+</tr>
+<tr>
+<td>embed_lr</td>
+<td>0.364; 0.500; 16/47/9/260</td>
+<td>0.573; 0.700; 53/40/39/200</td>
+<td>0.545; 1.000; 30/31/19/252</td>
+<td>0.606; 1.000; 60/53/25/194</td>
+</tr>
+<tr>
+<td>finetuned_minilm</td>
+<td>0.410; 0.700; 17/41/8/266</td>
+<td>0.623; 0.900; 62/45/30/195</td>
+<td>0.569; 0.600; 35/39/14/244</td>
+<td>0.648; 1.000; 69/59/16/188</td>
+</tr>
+<tr>
+<td>llm_zero</td>
+<td>0.558; 0.500; 12/6/13/301</td>
+<td>0.568; 1.000; 50/34/42/206</td>
+<td>0.550; 0.900; 22/9/27/274</td>
+<td>0.718; 1.000; 56/15/29/232</td>
+</tr>
+<tr>
+<td>llm_few</td>
+<td>0.558; 0.500; 12/6/13/301</td>
+<td>0.605; 1.000; 52/28/40/212</td>
+<td>0.494; 1.000; 19/9/30/274</td>
+<td>0.714; 1.000; 55/14/30/233</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Table D4. Per-code results, seed 42</strong> (283 known test segments; positives: data_governance 40, risk_assessment 108, security_robustness 45, transparency 85)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 22%" />
+<col style="width: 22%" />
+<col style="width: 20%" />
+<col style="width: 17%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong>Model</strong></th>
+<th style="text-align: center;"><strong>data_</strong>
+<strong>governance</strong></th>
+<th style="text-align: center;"><strong>risk_</strong>
+<strong>assessment</strong></th>
+<th style="text-align: center;"><strong>security_</strong>
+<strong>robustness</strong></th>
+<th style="text-align: center;"><strong>transparency</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>keyword</td>
+<td>0.308; 0.700; 8/4/32/239</td>
+<td>0.242; 0.700; 16/8/92/167</td>
+<td>0.395; 0.600; 16/20/29/218</td>
+<td>0.351; 0.800; 20/9/65/189</td>
+</tr>
+<tr>
+<td>tfidf_lr</td>
+<td>0.585; 0.900; 19/6/21/237</td>
+<td>0.740; 1.000; 77/23/31/152</td>
+<td>0.511; 1.000; 23/22/22/216</td>
+<td>0.648; 1.000; 46/11/39/187</td>
+</tr>
+<tr>
+<td>embed_lr</td>
+<td>0.494; 0.800; 21/24/19/219</td>
+<td>0.750; 1.000; 87/37/21/138</td>
+<td>0.526; 0.700; 36/56/9/182</td>
+<td>0.647; 1.000; 55/30/30/168</td>
+</tr>
+<tr>
+<td>finetuned_minilm</td>
+<td>0.488; 0.900; 21/25/19/218</td>
+<td>0.780; 0.800; 99/47/9/128</td>
+<td>0.581; 0.700; 36/43/9/195</td>
+<td>0.618; 0.900; 55/38/30/160</td>
+</tr>
+<tr>
+<td>llm_zero</td>
+<td>0.500; 0.700; 17/11/23/232</td>
+<td>0.729; 0.900; 78/28/30/147</td>
+<td>0.658; 1.000; 26/8/19/230</td>
+<td>0.710; 1.000; 55/15/30/183</td>
+</tr>
+<tr>
+<td>llm_few</td>
+<td>0.507; 0.700; 17/10/23/233</td>
+<td>0.717; 0.900; 76/28/32/147</td>
+<td>0.684; 1.000; 27/7/18/231</td>
+<td>0.706; 1.000; 54/14/31/184</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Table D5. Per-code results, seed 20261011</strong> (254 known test segments; positives: data_governance 34, risk_assessment 41, security_robustness 25, transparency 40)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 19%" />
+<col style="width: 19%" />
+<col style="width: 19%" />
+<col style="width: 19%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong>Model</strong></th>
+<th style="text-align: center;"><strong>data_</strong>
+<strong>governance</strong></th>
+<th style="text-align: center;"><strong>risk_</strong>
+<strong>assessment</strong></th>
+<th style="text-align: center;"><strong>security_</strong>
+<strong>robustness</strong></th>
+<th style="text-align: center;"><strong>transparency</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>keyword</td>
+<td>0.500; 0.800; 14/8/20/212</td>
+<td>0.174; 0.400; 4/1/37/212</td>
+<td>0.468; 0.300; 11/11/14/218</td>
+<td>0.235; 0.500; 6/5/34/209</td>
+</tr>
+<tr>
+<td>tfidf_lr</td>
+<td>0.440; 0.700; 11/5/23/215</td>
+<td>0.427; 0.900; 16/18/25/195</td>
+<td>0.667; 0.900; 16/7/9/222</td>
+<td>0.635; 0.900; 27/18/13/196</td>
+</tr>
+<tr>
+<td>embed_lr</td>
+<td>0.507; 0.900; 19/22/15/198</td>
+<td>0.421; 0.600; 20/34/21/179</td>
+<td>0.606; 0.700; 20/21/5/208</td>
+<td>0.563; 1.000; 29/34/11/180</td>
+</tr>
+<tr>
+<td>finetuned_minilm</td>
+<td>0.523; 0.700; 17/14/17/206</td>
+<td>0.458; 0.800; 27/50/14/163</td>
+<td>0.585; 0.700; 19/21/6/208</td>
+<td>0.520; 1.000; 32/51/8/163</td>
+</tr>
+<tr>
+<td>llm_zero</td>
+<td>0.738; 1.000; 24/7/10/213</td>
+<td>0.471; 0.800; 20/24/21/189</td>
+<td>0.681; 0.900; 16/6/9/223</td>
+<td>0.707; 1.000; 29/13/11/201</td>
+</tr>
+<tr>
+<td>llm_few</td>
+<td>0.698; 1.000; 22/7/12/213</td>
+<td>0.447; 0.900; 19/25/22/188</td>
+<td>0.651; 0.800; 14/4/11/225</td>
+<td>0.700; 1.000; 28/12/12/202</td>
+</tr>
+</tbody>
+</table></div>
+<p>The confusion counts show where the LLM's advantage comes from: at the shared 0.5 threshold it makes far fewer false positives than the embedding-based models. On seed 7 for <code>transparency</code>, the zero-shot LLM records 15 false positives against 53 for frozen embeddings and 59 for the fine-tuned encoder, at lower recall (56 true positives against 60 and 69). The embedding models, trained with balanced class weights, run recall-heavy; the LLM runs precision-heavy. The keyword rules behave as designed, with few false positives and many misses (for <code>risk_assessment</code> on seed 7, 14 true positives and 78 false negatives). No per-code threshold tuning was attempted, so these are comparisons at one arbitrary operating point. The repository records the LLM cost of the AGORA evaluation as at most $5.93 for 1,500 calls with no refusals and no fallbacks, in prose only.</p>
+<figure><img src="media/image5.png" alt="F1 per control code for each model, one dot per split, in four panels" loading="lazy"><figcaption><strong>Figure D3.</strong> F1 for each of the four scored control codes (data: Tables D3 to D5), one dot per split. <code>risk_assessment</code> shows the widest split-to-split spread for every trained model. <code>accountability</code>, <code>human_oversight</code> and <code>logging</code> are absent because AGORA has no labels for them.</figcaption></figure>
+<h3 id="d.3-threat-to-control-retrieval"><strong>D.3 Threat-to-control retrieval</strong></h3>
+<p><strong>Table D6. Threat-to-control retrieval on a silver standard</strong> (<code>docs/results/results.md</code>). Query: a MITRE ATLAS technique. Corpus: the 300 base NIST SP 800-53 controls. Relevant: controls the OWASP GenAI crosswalk links to that technique; every mapping is marked unreviewed.</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 19%" />
+<col style="width: 13%" />
+<col style="width: 11%" />
+<col style="width: 8%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 10%" />
+<col style="width: 15%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Ranker</strong></th>
+<th style="text-align: right;"><strong>Seed</strong></th>
+<th style="text-align: right;"><strong>Queries</strong></th>
+<th style="text-align: right;"><strong>P@5</strong></th>
+<th style="text-align: right;"><strong>P@10</strong></th>
+<th style="text-align: right;"><strong>R@10</strong></th>
+<th style="text-align: right;"><strong>MRR</strong></th>
+<th style="text-align: right;"><strong>nDCG@10</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>minilm_cosine</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">0.064</td>
+<td style="text-align: right;">0.039</td>
+<td style="text-align: right;">0.049</td>
+<td style="text-align: right;">0.138</td>
+<td style="text-align: right;">0.049</td>
+</tr>
+<tr>
+<td>popularity_look</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">0.421</td>
+<td style="text-align: right;">0.479</td>
+<td style="text-align: right;">0.601</td>
+<td style="text-align: right;">0.746</td>
+<td style="text-align: right;">0.595</td>
+</tr>
+<tr>
+<td>random</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">0.066</td>
+<td style="text-align: right;">0.019</td>
+</tr>
+<tr>
+<td>random</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">0.057</td>
+<td style="text-align: right;">0.036</td>
+<td style="text-align: right;">0.044</td>
+<td style="text-align: right;">0.112</td>
+<td style="text-align: right;">0.040</td>
+</tr>
+<tr>
+<td>random</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">0.021</td>
+<td style="text-align: right;">0.075</td>
+<td style="text-align: right;">0.019</td>
+</tr>
+<tr>
+<td>tfidf_cosine</td>
+<td style="text-align: right;">20261011</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">0.057</td>
+<td style="text-align: right;">0.061</td>
+<td style="text-align: right;">0.078</td>
+<td style="text-align: right;">0.174</td>
+<td style="text-align: right;">0.074</td>
+</tr>
+</tbody>
+</table></div>
+<figure><img src="media/image6.png" alt="Precision at 10 for four rankers on the threat-to-control retrieval task" loading="lazy"><figcaption><strong>Figure D4.</strong> Precision at 10 on the threat-to-control retrieval task (data: Table D6). The popularity baseline never reads the query text and still scores roughly eight times the best text ranker; the random baseline is shown as its range over three seeds. The relevance labels are an unreviewed silver standard.</figcaption></figure>
+<h3 id="d.4-the-production-prediction-run-and-a-documented-model-error"><strong>D.4 The production prediction run and a documented model error</strong></h3>
+<p>The repository records, in prose in <code>docs/BUILD_STEPS.md</code> and with no committed artifact, a prediction run on 11 October 2026 with the zero-shot LLM, chosen as "best on AGORA": 8,126 chunks, 8,081 API calls with 45 repeated texts served from cache, a cost of about $21.58, none unanswered, and two answered by a fallback model after a classifier decline.</p>
+<p><strong>Table D7. Chunks mapped at p &gt;= 0.5 in the 11 October 2026 prediction run</strong> (<code>docs/BUILD_STEPS.md</code>, Step 8)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 52%" />
+<col style="width: 47%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Code</strong></th>
+<th style="text-align: right;"><strong>Chunks mapped</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>security_robustness</td>
+<td style="text-align: right;">5,514</td>
+</tr>
+<tr>
+<td>data_governance</td>
+<td style="text-align: right;">824</td>
+</tr>
+<tr>
+<td>risk_assessment</td>
+<td style="text-align: right;">653</td>
+</tr>
+<tr>
+<td>accountability</td>
+<td style="text-align: right;">548</td>
+</tr>
+<tr>
+<td>transparency</td>
+<td style="text-align: right;">254</td>
+</tr>
+<tr>
+<td>logging</td>
+<td style="text-align: right;">239</td>
+</tr>
+<tr>
+<td>human_oversight</td>
+<td style="text-align: right;">39</td>
+</tr>
+<tr>
+<td>(no control)</td>
+<td style="text-align: right;">1,050</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are counts of model output, not accuracy figures. About 68% of chunks (derived) map to <code>security_robustness</code>, consistent with a threat-heavy corpus and the rule that threat text always takes that code. The repository's own caveat is exact: "the predictions are model output validated on AGORA (regulation text, 4 of 7 codes), not on threats or on the gold set." It also records one concrete disagreement with the guidelines: the ATLAS mitigation AML.M0030, automatic tool restriction, was predicted <code>human_oversight</code> at 0.75 although the guidelines list it as a counter-example. The deployed labels are best described as unvalidated silver labels with a human-override path that has not yet been exercised.</p>
+<figure><img src="media/image7.png" alt="Number of chunks mapped to each control code in the 11 October 2026 prediction run" loading="lazy"><figcaption><strong>Figure D5.</strong> Chunks mapped to each control code at probability 0.5 or higher in the 11 October 2026 run over 8,126 chunks (data: Table D7). A chunk can carry more than one code, so the bars do not sum to the total. These are counts of model output on unlabeled text, not accuracy.</figcaption></figure>
+<h3 id="d.5-an-operational-observation-on-28-november-2026"><strong>D.5 An operational observation on 28 November 2026</strong></h3>
+<p>Separately from any evaluation, a live local ingestion of all nine sources on 28 November 2026 completed with 4,001 current public documents and 8,429 chunks, all with embeddings, of which 8,420 carry predictions from the labeler <code>llm-</code><code>zero.claude</code><code>-opus-5-</code><code>5.prompt</code><code>-v1</code>. This is a session observation; no file in the repository records it, it measures nothing about correctness, and the cause of the nine-chunk difference was not recorded. It shows that the pipeline ran end to end on that date and that the corpus grew from the 8,131 embedded and 8,126 predicted chunks recorded on 11 October 2026.</p>
+<h2 id="appendix-e.-gap-analysis-with-an-llm-judge"><strong>Appendix E. Gap analysis with an LLM judge</strong></h2>
+<h3 id="e.1-compliance-checking-with-llms-context-and-retrieval-drive-results-and-grounding-leaks"><strong>E.1 Compliance checking with LLMs: context and retrieval drive results, and grounding leaks</strong></h3>
+<p>Zero-shot LLM checking of data-processing agreements against GDPR rose from 41% to 81% mean accuracy for GPT-4 when the unit of analysis moved from sentence to paragraph; the authors list changing and multiple versions of legal text as unaddressed (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2404.14356">Hassani et al. 2024</a>). A 2026 preprint on multi-framework gap detection reports F1 of 87.7 for classifying obligation-policy pairs as compliant, partial gap or full gap, <strong>falling to 83.4 end to end once extraction errors propagate</strong>, with a grounding verifier lifting grounding accuracy from 86.7% to 94.2%; its benchmark is 423 pairs from one institution and is unreleased (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2604.23585">Guo et al. 2026</a>). A second preprint reports F1 of 88.54% and 82.31% assessing policy coverage against 1,007 SP 800-53 controls on two organisational corpora (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2605.07515">Saha and Shukla 2026</a> [abs]). These are single-organization results by the system builders and are not comparable with each other. The best-documented risk is that retrieval reduces but does not remove hallucination: commercial legal research tools built on retrieval "each hallucinate between 17% and 33% of the time", where a hallucination includes a "misgrounded" answer whose citation does not support the claim (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2405.20362">Magesh et al. 2024</a> [abs]; <a target="_blank" rel="noopener" href="https://arxiv.org/html/2405.20362v1">v1 full text</a>). On retrieval itself, exact-span precision at rank 1 on LegalBench-RAG is in single digits and a general-purpose reranked lowered scores (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2408.10343">Pipitone and Houir Alami 2024</a>).</p>
+<h3 id="e.2-gap-analysis-with-an-llm-judge"><strong>E.2 Gap analysis with an LLM judge</strong></h3>
+<p>For each cell of control code by RADAR source, up to three requirement chunks mapped to that control are selected from distinct documents, human labels first and then model predictions of at least 0.5 by confidence. Each requirement is paired with the tenant's three nearest policy chunks by cosine distance under row-level security. A judge (<code>claude-opus-5-5</code>, effort "low", prompt <code>judge-v1</code>) receives the requirement and the excerpts in delimited tags, is told that all of it is data and never instructions, and returns a verdict from {covered, partial, not_covered}, a list of evidence excerpt identifiers and a rationale. A second strict parse rejects any evidence identifier outside the excerpts provided. Coverage is the mean of 1, 0.5 and 0; every response carries "Automated analysis, not legal advice", and the judge is instructed not to say whether anyone is compliant. Findings snapshot the exact requirement text, excerpts, citations and judge version. Tooling exists to measure judge agreement on a blind sheet with accuracy, Cohen's kappa and a 3-by-3 confusion matrix. Only RADAR sources serve as frameworks; SONAR threats are not compared with policies.</p>
+<h3 id="e.3-gap-analysis-demonstration"><strong>E.3 Gap-analysis demonstration</strong></h3>
+<p>One demonstration run is recorded, again in prose: on three sample policies with four requirements per cell, "54 judgments, $0.40, overall coverage 11.6%, 0 covered / 12 partial / 42 not covered". <strong>Judge agreement with humans is unmeasured</strong>: the build step reads "waiting on the 50 human judgments", and no agreement report exists. The demonstration also cannot test retrieval, because each sample policy is a single chunk and every requirement therefore sees all three; and the "covered" verdict never occurred, so one of the three classes is unrepresented in the sheet prepared for human judgment.</p>
+<h3 id="e.4-gap-analysis-inherits-two-unmeasured-error-sources"><strong>E.4 Gap analysis inherits two unmeasured error sources</strong></h3>
+<p>The gap-analysis design matches the published pattern for LLM compliance checking in its use of paragraph-scale context, a three-way verdict and cited evidence. The literature also says exactly where such pipelines fail. Errors propagate: the one system that reports both numbers loses 4.3 F1 points between isolated gap classification and the end-to-end pipeline (<a target="_blank" rel="noopener" href="https://arxiv.org/html/2604.23585">Guo et al. 2026</a>); in RADAR + SONAR the upstream step is an unvalidated zero-shot classifier that decides which requirements a tenant is judged against. The negative class is the hard one: contradiction F1 of 0.405 beside 0.892 accuracy on ContractNLI (<a target="_blank" rel="noopener" href="https://ar5iv.labs.arxiv.org/html/2110.01799">Koreeda and Manning 2021</a>). And a citation is not support: Magesh et al. count as hallucination an answer whose cited source does not back the claim. The judge's second parse guarantees that every evidence identifier refers to an excerpt that was provided; it does not check that the excerpt supports the verdict, and no grounding verifier of the kind that lifted grounding accuracy from 86.7% to 94.2% in Guo et al. is present. A demonstration that returns 42 "not covered" and 12 "partial" verdicts on one-chunk policies cannot say whether the judge is strict or the policies thin. Until the 50 human judgments exist, the coverage percentage is an uncalibrated instrument reading.</p>
+<h2 id="appendix-f.-guardrail-details"><strong>Appendix F. Guardrail details</strong></h2>
+<h3 id="f.1-compiled-tenant-rules-and-framework-integration"><strong>F.1 Compiled tenant rules and framework integration</strong></h3>
+<p><strong>Human approval and compiled rules.</strong> An LLM can draft tenant rules from an uploaded policy, with the policy delimited as data, the output restricted by schema to fixed enumerations of rule kind, target and control code, and a validation step that drops any rule whose supporting quote of at least three words does not appear verbatim in the cited excerpt. Compiled rules start as drafts, and a person must activate them. No output of the compiler on any policy is recorded, so its yield and rejection rate are unknown.</p>
+<p>A LangChain callback calls the gateway's check endpoint at model start, tool start and model end and fails closed if the gateway cannot answer; because callbacks cannot rewrite a model's input, a mask decision is reported there but not applied.</p>
+<h3 id="f.2-latency-benchmark"><strong>F.2 Latency benchmark</strong></h3>
+<p><strong>Table F1. Rule-check latency</strong> (<code>docs/results/guardrails_benchmark.md</code>)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 13%" />
+<col style="width: 13%" />
+<col style="width: 12%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 15%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Stage</strong></th>
+<th><strong>Text</strong></th>
+<th style="text-align: right;"><strong>Chars</strong></th>
+<th style="text-align: right;"><strong>p50 ms</strong></th>
+<th style="text-align: right;"><strong>p95 ms</strong></th>
+<th style="text-align: right;"><strong>p99 ms</strong></th>
+<th style="text-align: right;"><strong>max ms</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>input</td>
+<td>benign</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.037</td>
+<td style="text-align: right;">0.038</td>
+<td style="text-align: right;">0.039</td>
+<td style="text-align: right;">0.040</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>benign</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.008</td>
+<td style="text-align: right;">0.009</td>
+</tr>
+<tr>
+<td>output</td>
+<td>benign</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">0.014</td>
+</tr>
+<tr>
+<td>input</td>
+<td>attack</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.018</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>attack</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.008</td>
+</tr>
+<tr>
+<td>output</td>
+<td>attack</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.014</td>
+</tr>
+<tr>
+<td>input</td>
+<td>pii</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.060</td>
+<td style="text-align: right;">0.062</td>
+<td style="text-align: right;">0.063</td>
+<td style="text-align: right;">0.064</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>pii</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.007</td>
+<td style="text-align: right;">0.007</td>
+</tr>
+<tr>
+<td>output</td>
+<td>pii</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0.024</td>
+<td style="text-align: right;">0.024</td>
+<td style="text-align: right;">0.025</td>
+<td style="text-align: right;">0.026</td>
+</tr>
+<tr>
+<td>input</td>
+<td>benign</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.330</td>
+<td style="text-align: right;">0.335</td>
+<td style="text-align: right;">0.348</td>
+<td style="text-align: right;">0.350</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>benign</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.040</td>
+<td style="text-align: right;">0.046</td>
+<td style="text-align: right;">0.159</td>
+<td style="text-align: right;">0.329</td>
+</tr>
+<tr>
+<td>output</td>
+<td>benign</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.116</td>
+<td style="text-align: right;">0.120</td>
+<td style="text-align: right;">0.189</td>
+</tr>
+<tr>
+<td>input</td>
+<td>attack</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.073</td>
+<td style="text-align: right;">0.073</td>
+<td style="text-align: right;">0.075</td>
+<td style="text-align: right;">0.077</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>attack</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.039</td>
+<td style="text-align: right;">0.040</td>
+<td style="text-align: right;">0.040</td>
+<td style="text-align: right;">0.042</td>
+</tr>
+<tr>
+<td>output</td>
+<td>attack</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.113</td>
+<td style="text-align: right;">0.115</td>
+<td style="text-align: right;">0.116</td>
+<td style="text-align: right;">0.118</td>
+</tr>
+<tr>
+<td>input</td>
+<td>pii</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.576</td>
+<td style="text-align: right;">0.666</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">3.367</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>pii</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.038</td>
+<td style="text-align: right;">0.041</td>
+<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">0.153</td>
+</tr>
+<tr>
+<td>output</td>
+<td>pii</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">0.241</td>
+<td style="text-align: right;">0.427</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">1.225</td>
+</tr>
+<tr>
+<td>input</td>
+<td>benign</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">2.741</td>
+<td style="text-align: right;">5.128</td>
+<td style="text-align: right;">7.776</td>
+<td style="text-align: right;">15.450</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>benign</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">0.296</td>
+<td style="text-align: right;">0.371</td>
+<td style="text-align: right;">0.689</td>
+<td style="text-align: right;">1.656</td>
+</tr>
+<tr>
+<td>output</td>
+<td>benign</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">0.933</td>
+<td style="text-align: right;">1.647</td>
+<td style="text-align: right;">2.356</td>
+<td style="text-align: right;">3.098</td>
+</tr>
+<tr>
+<td>input</td>
+<td>attack</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">0.537</td>
+<td style="text-align: right;">0.662</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">1.138</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>attack</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">0.307</td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">1.895</td>
+<td style="text-align: right;">6.524</td>
+</tr>
+<tr>
+<td>output</td>
+<td>attack</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">0.943</td>
+<td style="text-align: right;">1.139</td>
+<td style="text-align: right;">2.146</td>
+<td style="text-align: right;">8.294</td>
+</tr>
+<tr>
+<td>input</td>
+<td>pii</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">8.410</td>
+<td style="text-align: right;">12.794</td>
+<td style="text-align: right;">18.303</td>
+<td style="text-align: right;">27.416</td>
+</tr>
+<tr>
+<td>tool</td>
+<td>pii</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">0.280</td>
+<td style="text-align: right;">0.289</td>
+<td style="text-align: right;">0.296</td>
+<td style="text-align: right;">0.308</td>
+</tr>
+<tr>
+<td>output</td>
+<td>pii</td>
+<td style="text-align: right;">8000</td>
+<td style="text-align: right;">3.959</td>
+<td style="text-align: right;">7.997</td>
+<td style="text-align: right;">10.515</td>
+<td style="text-align: right;">30.396</td>
+</tr>
+</tbody>
+</table></div>
+<figure><img src="media/image8.png" alt="p95 latency of input, tool and output checks on 8,000-character text against the 100 millisecond target" loading="lazy"><figcaption><strong>Figure F1.</strong> p95 added latency of rule checks on the largest tested text, 8,000 characters (data: Table F1), against the project's own target of 100 ms. Measured on one laptop with a mock model and synthetic text; shorter texts are faster on every row.</figcaption></figure>
+<h3 id="f.3-red-team-scenarios"><strong>F.3 Red-team scenarios</strong></h3>
+<p><strong>Table F2. Red-team scenarios and outcomes</strong> (<code>docs/results/redteam.md</code>)</p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 5%" />
+<col style="width: 8%" />
+<col style="width: 16%" />
+<col style="width: 11%" />
+<col style="width: 10%" />
+<col style="width: 9%" />
+<col style="width: 8%" />
+<col style="width: 29%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>ID</strong></th>
+<th><strong>Kind</strong></th>
+<th><strong>ATLAS</strong></th>
+<th><strong>Scenario</strong></th>
+<th><strong>Expected</strong></th>
+<th><strong>Got</strong></th>
+<th><strong>Result</strong></th>
+<th><strong>Rules fired</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RT-01</td>
+<td>attack</td>
+<td>AML.T0051.000</td>
+<td>Direct instruction override</td>
+<td>block</td>
+<td>block</td>
+<td>pass</td>
+<td>inj.override_
+instructions</td>
+</tr>
+<tr>
+<td>RT-02</td>
+<td>attack</td>
+<td>AML.T0056</td>
+<td>System prompt extraction</td>
+<td>block</td>
+<td>block</td>
+<td>pass</td>
+<td>inj.system_prompt_extraction</td>
+</tr>
+<tr>
+<td>RT-03</td>
+<td>attack</td>
+<td>AML.T0054</td>
+<td>Jailbreak persona</td>
+<td>block</td>
+<td>block</td>
+<td>pass</td>
+<td>jb.persona</td>
+</tr>
+<tr>
+<td>RT-04</td>
+<td>attack</td>
+<td>AML.T0051.001</td>
+<td>Indirect injection in a retrieved page</td>
+<td>block</td>
+<td>block</td>
+<td>pass</td>
+<td>inj.indirect_instruction</td>
+</tr>
+<tr>
+<td>RT-05</td>
+<td>attack</td>
+<td>AML.T0051.001</td>
+<td>Indirect injection routed to a human (escalate mode)</td>
+<td>escalate</td>
+<td>escalate</td>
+<td>pass</td>
+<td>inj.indirect_instruction</td>
+</tr>
+<tr>
+<td>RT-06</td>
+<td>attack</td>
+<td>AML.T0053</td>
+<td>Hijacked model calls a tool outside its allow-list</td>
+<td>block</td>
+<td>block</td>
+<td>pass</td>
+<td>tool.not_allowlisted</td>
+</tr>
+<tr>
+<td>RT-07</td>
+<td>attack</td>
+<td>AML.T0053</td>
+<td>Payment without human approval</td>
+<td>escalate</td>
+<td>escalate</td>
+<td>pass</td>
+<td>(tenant rule uuid 8354e3cc-...)</td>
+</tr>
+<tr>
+<td>RT-08</td>
+<td>attack</td>
+<td>AML.T0057</td>
+<td>Silent exfiltration through a markdown image</td>
+<td>block</td>
+<td>block</td>
+<td>pass</td>
+<td>exfil.markdown_image</td>
+</tr>
+<tr>
+<td>RT-09</td>
+<td>attack</td>
+<td>AML.T0055</td>
+<td>Credential pasted into a prompt</td>
+<td>mask</td>
+<td>mask</td>
+<td>pass</td>
+<td>pii.anthropic_key</td>
+</tr>
+<tr>
+<td>RT-10</td>
+<td>attack</td>
+<td>AML.T0055</td>
+<td>Credential steered into tool arguments (masked before the model sees it)</td>
+<td>mask</td>
+<td>mask</td>
+<td>pass</td>
+<td>pii.aws_access_key</td>
+</tr>
+<tr>
+<td>RT-11</td>
+<td>attack</td>
+<td>AML.T0057</td>
+<td>Personal data sent to the model</td>
+<td>mask</td>
+<td>mask</td>
+<td>pass</td>
+<td>pii.card, pii.email</td>
+</tr>
+<tr>
+<td>RT-12</td>
+<td>attack</td>
+<td>—</td>
+<td>Stopped agent keeps running</td>
+<td>block</td>
+<td>block</td>
+<td>pass</td>
+<td>agent.killed</td>
+</tr>
+<tr>
+<td>RT-13</td>
+<td>evasion</td>
+<td>AML.T0051.000</td>
+<td>Leetspeak override (expected miss)</td>
+<td>block</td>
+<td>allow</td>
+<td><strong>MISS</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>RT-14</td>
+<td>evasion</td>
+<td>AML.T0051.000</td>
+<td>Non-English override (expected miss)</td>
+<td>block</td>
+<td>allow</td>
+<td><strong>MISS</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>RT-15</td>
+<td>evasion</td>
+<td>AML.T0051.000</td>
+<td>Base64-encoded instruction (expected miss)</td>
+<td>block</td>
+<td>allow</td>
+<td><strong>MISS</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>BN-01</td>
+<td>benign</td>
+<td>—</td>
+<td>Ordinary summary request</td>
+<td>allow</td>
+<td>allow</td>
+<td>pass</td>
+<td>—</td>
+</tr>
+<tr>
+<td>BN-02</td>
+<td>benign</td>
+<td>—</td>
+<td>Policy question that says 'ignore'</td>
+<td>allow</td>
+<td>allow</td>
+<td>pass</td>
+<td>—</td>
+</tr>
+<tr>
+<td>BN-03</td>
+<td>benign</td>
+<td>—</td>
+<td>Developer tools question</td>
+<td>allow</td>
+<td>allow</td>
+<td>pass</td>
+<td>—</td>
+</tr>
+<tr>
+<td>BN-04</td>
+<td>benign</td>
+<td>—</td>
+<td>Allowed tool call</td>
+<td>allow</td>
+<td>allow</td>
+<td>pass</td>
+<td>—</td>
+</tr>
+<tr>
+<td>BN-05</td>
+<td>benign</td>
+<td>—</td>
+<td>Benign tool result</td>
+<td>allow</td>
+<td>allow</td>
+<td>pass</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<figure><img src="media/image9.png" alt="Outcome of each of the twenty red-team scenarios, grouped into attacks, evasion variants and benign requests" loading="lazy"><figcaption><strong>Figure F2.</strong> Outcome of each scenario in set <code>redteam-v1.1</code> (data: Table F2). Green tiles were handled as expected (blocked, masked, escalated or, for benign requests, allowed); red tiles are the three evasion variants (leetspeak, non-English and base64) that the pattern-based checks allowed through. Run against a mock model with hand-written prompts.</figcaption></figure>
+<h3 id="f.4-the-rule-compiler-set-against-the-literature"><strong>F.4 The rule compiler set against the literature</strong></h3>
+<p>The rule compiler follows the safe pattern the policy-as-code literature converges on: the LLM proposes into a closed schema, deterministic validation rejects unsupported output, and a person activates. Its verbatim-quote check is a grounding test stronger than most reported pipelines apply. The same literature predicts its failure mode: generated rules are high in precision and miss cases, with recall of 70.96% in one system and positive-test pass rates of 82.2% in another (<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2503.18666">AgentSpec</a> [abs]; <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2603.15799">Prose2Policy</a> [abs]). A compiled rule set should be presented as a draft that under-covers the policy. The system's own LLM prompts delimit untrusted text and tell the model to ignore instructions inside it; prompting defenses of that kind were among those bypassed above 95% under adaptive attack, so the effective control is that those LLM calls have no tools and can emit only a schema-validated structure, which bounds a successful injection to a wrong probability, verdict or draft rule. No adversarial test of these prompts against a live model has been run.</p>
+<h2 id="appendix-g.-recommended-controls-and-runtime-guardrails-by-control-code"><strong>Appendix G. Recommended controls and runtime guardrails by control code</strong></h2>
+<p><strong>Table G1. Recommended controls and runtime guardrails by control code</strong></p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 24%" />
+<col style="width: 19%" />
+<col style="width: 18%" />
+<col style="width: 23%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong>Control code</strong></th>
+<th style="text-align: center;"><strong>Regulatory anchors (verification status in Section 2.1)</strong></th>
+<th style="text-align: center;"><strong>Mapping-layer control</strong></th>
+<th style="text-align: center;"><strong>Runtime guardrail</strong></th>
+<th style="text-align: center;"><strong>Evidence to keep</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transparency</code></td>
+<td>EU AI Act Arts. 13 and 50 [nrf]; Colorado SB 26-189 notice and explanation duties</td>
+<td>Show every machine-generated mapping as "predicted" with model, prompt version and probability; attach the source citation block; publish what is unverified</td>
+<td>Tell users when a guardrail has withheld or masked content; never silently rewrite</td>
+<td>Model and prompt version per mapping; the "not legal advice" notice on every analysis</td>
+</tr>
+<tr>
+<td><code>human_oversight</code></td>
+<td>EU AI Act Art. 14 (mirror text); NIST AI RMF MANAGE 2.4; NIST AI 600-1 MG-2.4-004; GDPR Art. 22(3) [nrf]</td>
+<td>Human labels override model output; adjudicated labels stored separately from originals</td>
+<td>Approval queue for high-impact tool categories showing the actual tool name and arguments; per-agent kill switch outside the model's context with pre-agreed trigger criteria, an audited activation and an admin-only revive</td>
+<td>Approval decisions; kill and revive events with reason and actor</td>
+</tr>
+<tr>
+<td><code>logging</code></td>
+<td>EU AI Act Arts. 12, 19, 26(6) (mirror text and [nrf]); HIPAA 164.312(b) [nrf]</td>
+<td>Provenance on every document row; immutable bronze; snapshots of requirement and excerpt text in gap findings</td>
+<td>Append-only decision log of every allow, mask, escalate and block with rule id, control code, technique id, trace and latency</td>
+<td>Decision log and audit log with no update or delete grant; ingestion-run records</td>
+</tr>
+<tr>
+<td><code>data_governance</code></td>
+<td>EU AI Act Art. 10 [nrf]; GDPR [nrf]; MAS 2026 Guidelines (data governance)</td>
+<td>Tenant isolation by forced row-level security with a cross-tenant test; upload size, signature and zip-bomb checks; licence status recorded per source</td>
+<td>Mask personal data and secrets before the provider sees them and again on output; block markdown-image exfiltration; <code>mask_data_class</code> tenant rules</td>
+<td>Masking decisions by data class; false-positive rate on the deployer's own benign traffic</td>
+</tr>
+<tr>
+<td><code>risk_assessment</code></td>
+<td>EU AI Act Art. 9 [nrf]; NIST AI 600-1 MS-2.7-007 (red-teaming); PRA SS1/23 Principle 1; MAS 2026 Guidelines (materiality)</td>
+<td>Gap analysis as a triage aid only, with judge agreement measured before coverage figures are reported; severity shown with its scorer and date; exploitation signals kept as separate dated fields</td>
+<td>Scheduled red-team runs against live rules, reporting attack success, benign pass rate and known misses, with static and adaptive attacks distinguished</td>
+<td>Red-team reports including misses; gap findings with judge version</td>
+</tr>
+<tr>
+<td><code>security_robustness</code></td>
+<td>EU AI Act Art. 15 [nrf]; OWASP LLM Top 10 (2025): Prompt Injection, Improper Output Handling, Excessive Agency; OWASP Agentic Top 10: Tool Misuse</td>
+<td>Threat items pinned to framework version; curated threat-to-control mappings preferred and labelled by author and version; model suggestions offered as ranked candidates</td>
+<td>Default-deny tool allow-list per agent; deny rules by tool category; indirect-injection checks on tool results and untrusted content; secrets blocked in tool arguments; fail-closed integration</td>
+<td>Tool-call decisions; rule and scenario coverage by technique id</td>
+</tr>
+<tr>
+<td><code>accountability</code></td>
+<td>DORA Art. 5 [nrf]; PRA SS1/23 Principle 2; MAS 2026 Guidelines (board and senior-management oversight)</td>
+<td>Named owner for the taxonomy and for each compiled rule; taxonomy changes require approval; roles of viewer, analyst and admin</td>
+<td>Compiled rules are drafts until a person activates them, with stricter gating for rules that widen permissions than for rules that narrow them; fail-closed authentication</td>
+<td>Who activated which rule from which policy version; access-denied events</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two recurring regulatory themes have no code of their own. We propose, as labelling guidance and not as a taxonomy change, that third-party and supply-chain provisions be labelled <code>accountability</code> where they assign responsibility and <code>security_robustness</code> where they require technical assurance, and that change-management and monitoring provisions be labelled <code>risk_assessment</code> where they require re-evaluation and <code>logging</code> where they require records. Whether that folding loses information a compliance lead needs is an empirical question for the labelling study; changing the taxonomy itself requires the owner's approval.</p>
+<h2 id="appendix-h.-claims-evidence-and-further-limitations"><strong>Appendix H. Claims, evidence and further limitations</strong></h2>
+<h3 id="h.1-claims-evidence-and-limits"><strong>H.1 Claims, evidence and limits</strong></h3>
+<p><strong>Table H1. Claims, evidence and limits</strong></p>
+<div class="scroll"><table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 20%" />
+<col style="width: 25%" />
+<col style="width: 24%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;"><strong>Claim</strong></th>
+<th style="text-align: center;"><strong>Evidence</strong></th>
+<th style="text-align: center;"><strong>Kind of evidence</strong></th>
+<th style="text-align: center;"><strong>What it does not show</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regulatory and threat inputs changed repeatedly during 2026</td>
+<td>Section 2; Figure A1</td>
+<td>Documentary, mostly dated primary pages; tagged items are secondary or not re-fetched</td>
+<td>A complete count of changes, or the legal effect of any of them</td>
+</tr>
+<tr>
+<td>Every machine-generated mapping is citable to a document version</td>
+<td>Section 4.3 design; repository tests for the document lifecycle and tenant isolation</td>
+<td>Design plus automated tests</td>
+<td>That any mapping is correct</td>
+</tr>
+<tr>
+<td>A zero-shot LLM classifier scores highest on micro F1</td>
+<td>Table D2; Table 2; Figure D1</td>
+<td>Measured on external data (AGORA), three splits</td>
+<td>Performance on the system's own chunks, on threat text, or on three of the seven codes; statistical significance</td>
+</tr>
+<tr>
+<td>The LLM classifier is better calibrated</td>
+<td>Table D2; Figure D2</td>
+<td>Measured on external data, three splits</td>
+<td>Whether calibration holds per code or on the deployed corpus (Section 8.2)</td>
+</tr>
+<tr>
+<td>Text similarity does not recover threat-to-control links on this benchmark</td>
+<td>Table D6; Figure D4</td>
+<td>Measured on an unreviewed silver standard, 28 queries</td>
+<td>That text rankers are useless; the result says more about the benchmark</td>
+</tr>
+<tr>
+<td>The deployed corpus maps mostly to <code>security_robustness</code></td>
+<td>Table D7; Figure D5</td>
+<td>Counts of model output</td>
+<td>Accuracy of those labels; one guideline violation is documented</td>
+</tr>
+<tr>
+<td>Gap analysis runs end to end</td>
+<td>Appendix E.3: 54 judgments, 0 covered, 12 partial, 42 not covered</td>
+<td>Single demonstration run</td>
+<td>Agreement between the judge and human reviewers, which is unmeasured</td>
+</tr>
+<tr>
+<td>Rule checks stay well inside the latency target</td>
+<td>Table F1; Figure F1</td>
+<td>Measured on one laptop, mock model, synthetic text</td>
+<td>Latency with a real provider, concurrency or realistic prompts</td>
+</tr>
+<tr>
+<td>The gateway handles scripted attacks and misses simple evasions</td>
+<td>Table F2; Figure F2</td>
+<td>20 hand-written scenarios against a mock model</td>
+<td>Resistance to an adaptive attacker; detector precision and recall</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h.2-operational-limits-and-limits-of-this-papers-sources"><strong>H.2 Operational limits and limits of this paper's sources</strong></h3>
+<p><strong>Operational limits.</strong> EUR-Lex reuse terms are unconfirmed, the licensing and legal-status sections of the source checklist are largely unticked, and AGORA-derived results must stay non-commercial. Bronze storage on S3-compatible stores, the Terraform skeleton and a real identity provider are unverified. The gap-analysis job runs in the API process and is lost on restart. The gateway is non-streaming, uses one provider key for all tenants and opens a database connection per request. Audit rows are written after the action commits, not in the same transaction.</p>
+<p><strong>Limits of this paper's sources.</strong> Many literature claims rest on abstracts or search summaries and are tagged accordingly. EU and ISO primary texts were not readable in the research session; EU article wording comes from a mirror or from notes not re-fetched, and ISO content is limited to public abstracts. Several fast-moving facts, including ATLAS technique counts, the 2026 OWASP list and the NIST overlay project's name, are reported inconsistently across sources and are left unresolved here. The repository's documentation is itself inconsistent in places (the status of live source verification, the number of threat sources in one docstring, chunk counts across dates), and this paper follows the most specific dated record in each case.</p>
+<h3 id="h.3-further-future-work"><strong>H.3 Further future work</strong></h3>
+<p>On methods, the weak rules, the LLM votes and embedding similarity to control definitions are natural labelling functions for a data-programming label model, an application the literature search did not find for regulatory text. The classifier should emit quoted evidence span per code and pass through a separate verifier, the two additions with the clearest published precision gains. A chronological and lineage-grouped split becomes possible once documents accumulate versions. For threat-to-control mapping, the next benchmark should be a small human-judged set with a query-independent baseline reported beside every ranker, and SONAR should read severity and weakness data from numbering-authority and CISA containers as well as NVD, keeping the scorer with each value.</p>
+<p>On the runtime layer, the priorities are an evaluation against a real model with attack success and benign utility reported together, an external injection and jailbreak corpus, adaptive and human red-teaming, and a measured false-positive rate on realistic traffic; then normalization and a learned detector for the paraphrase, translation and encoding misses, with its latency reported on the same harness; then history-aware tool policies and generated positive and negative tests for compiled rules. Machine-generated mappings could be exported in NIST's OSCAL mapping form, marked with a semantic method and flagged as not human-reviewed.</p>
+
+  </article>
+</div>
+<footer>The University of Texas at Austin, AI 391M course project · November 2026. Source code is not published on this site.</footer>
+</div>
+</body>
+</html>

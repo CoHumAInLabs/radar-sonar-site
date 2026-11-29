@@ -1,8 +1,9 @@
 /* Risk atlas. Site tokens come from style.css; the tile palette is fixed by the design brief and is the same in
    both themes. */
 .atlas-head { padding: 28px 0 4px; }
-.atlas-head h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 700; margin: 10px 0 14px; max-width: 22ch; text-wrap: balance; }
-.atlas-head .lede { font-size: 17px; line-height: 1.5; color: var(--fg-2); max-width: 68ch; margin: 0 0 20px; }
+.atlas-head h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 700; margin: 10px 0 14px; text-wrap: balance; }
+.atlas-head .lede { font-size: 17px; line-height: 1.5; color: var(--fg-2); margin: 0 0 20px; }
+@media (min-width: 720px) { .atlas-head .lede { text-align: justify; hyphens: auto; } }
 .atlas { margin-top: 26px; }
 .atlas-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }
 .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 2px; overflow: hidden; }
